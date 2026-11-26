@@ -1,0 +1,8 @@
+@model string
+@if (!string.IsNullOrWhiteSpace(Model))
+{
+    <section class="cv-sheet-section">
+        <h2>Summary</h2>
+        <p>@Model</p>
+    </section>
+}

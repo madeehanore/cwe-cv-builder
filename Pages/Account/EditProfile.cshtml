@@ -1,0 +1,64 @@
+@page
+@model CWE.Pages.Account.EditProfileModel
+@{
+    ViewData["Title"] = "Edit profile";
+}
+
+<div class="container" style="max-width: 640px; padding: 48px 24px 80px;">
+    <h1>Your account</h1>
+    <p>Update your details, or change your password below.</p>
+
+    @if (Model.ProfileUpdateSuccess)
+    {
+        <div class="ai-result" style="border-color: var(--success);">
+            <p class="ai-result-text" style="margin:0;">Your details have been updated.</p>
+        </div>
+    }
+    @if (Model.PasswordChangeSuccess)
+    {
+        <div class="ai-result" style="border-color: var(--success); margin-bottom: 20px;">
+            <p class="ai-result-text" style="margin:0;">Your password has been changed.</p>
+        </div>
+    }
+
+    <div class="card" style="margin-top: 24px; margin-bottom: 24px;">
+        <h3 style="margin-bottom:16px;">Profile details</h3>
+        <form method="post" asp-page-handler="UpdateProfile">
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+            <div class="field">
+                <label asp-for="ProfileInput.FullName">Full name</label>
+                <input asp-for="ProfileInput.FullName" type="text" />
+                <span asp-validation-for="ProfileInput.FullName"></span>
+            </div>
+            <div class="field">
+                <label asp-for="ProfileInput.Email">Email</label>
+                <input asp-for="ProfileInput.Email" type="email" />
+                <span asp-validation-for="ProfileInput.Email"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Save changes</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-bottom:16px;">Change password</h3>
+        <form method="post" asp-page-handler="ChangePassword">
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+            <div class="field">
+                <label asp-for="PasswordInput.CurrentPassword">Current password</label>
+                <input asp-for="PasswordInput.CurrentPassword" type="password" autocomplete="current-password" />
+                <span asp-validation-for="PasswordInput.CurrentPassword"></span>
+            </div>
+            <div class="field">
+                <label asp-for="PasswordInput.NewPassword">New password</label>
+                <input asp-for="PasswordInput.NewPassword" type="password" autocomplete="new-password" />
+                <span asp-validation-for="PasswordInput.NewPassword"></span>
+            </div>
+            <div class="field">
+                <label asp-for="PasswordInput.ConfirmNewPassword">Confirm new password</label>
+                <input asp-for="PasswordInput.ConfirmNewPassword" type="password" autocomplete="new-password" />
+                <span asp-validation-for="PasswordInput.ConfirmNewPassword"></span>
+            </div>
+            <button type="submit" class="btn btn-secondary">Change password</button>
+        </form>
+    </div>
+</div>

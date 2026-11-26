@@ -1,0 +1,62 @@
+@page
+@model CWE.Pages.Admin.FeedbackModel
+@{
+    ViewData["Title"] = "Admin · Feedback";
+}
+
+<div class="container" style="padding: 48px 24px 80px; max-width: 900px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+        <div>
+            <div class="eyebrow admin-eyebrow"><i class="ti ti-shield-lock"></i> Admin</div>
+            <h1 style="margin-bottom:4px;">Feedback</h1>
+            <p style="margin:0;">What users are telling you — @Model.NewCount unread.</p>
+        </div>
+        <a asp-page="/Admin/Index" class="btn btn-secondary"><i class="ti ti-chart-bar"></i> Dashboard</a>
+    </div>
+
+    <div class="segmented" style="margin-top:24px;">
+        <a asp-page="/Admin/Feedback" asp-route-Filter="all" class="segmented-link @(Model.Filter != "new" ? "active" : "")">All</a>
+        <a asp-page="/Admin/Feedback" asp-route-Filter="new" class="segmented-link @(Model.Filter == "new" ? "active" : "")">New (@Model.NewCount)</a>
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state" style="margin-top:20px;">
+            <h3>@(Model.Filter == "new" ? "Nothing unread" : "No feedback yet")</h3>
+            <p>@(Model.Filter == "new" ? "All caught up." : "Messages users submit on the Feedback page will appear here.")</p>
+        </div>
+    }
+
+    @foreach (var f in Model.Items)
+    {
+        <div class="card admin-feedback-card @(f.Status == "New" ? "admin-feedback-new" : "")">
+            <div class="admin-feed-head">
+                <div class="admin-avatar">@(string.IsNullOrEmpty(f.UserName) ? "?" : f.UserName[0..1].ToUpperInvariant())</div>
+                <div>
+                    <strong>@f.UserName</strong>
+                    <div class="admin-user-email">@f.UserEmail</div>
+                </div>
+                <span class="admin-feed-cat">@f.Category</span>
+                @if (f.Status == "New")
+                {
+                    <span class="admin-badge admin-badge-alert">New</span>
+                }
+                <span class="hint" style="margin-left:auto;">@f.CreatedDate.ToLocalTime().ToString("d MMM yyyy, h:mm tt")</span>
+            </div>
+            <p style="margin:12px 0 14px; color:var(--text-primary);">@f.Message</p>
+            <div style="display:flex; gap:8px;">
+                <form method="post" asp-page-handler="ToggleRead" asp-route-Filter="@Model.Filter" style="margin:0;">
+                    <input type="hidden" name="feedbackId" value="@f.FeedbackId" />
+                    <button type="submit" class="btn btn-secondary btn-sm">
+                        <i class="ti ti-@(f.Status == "New" ? "check" : "mail")"></i> Mark as @(f.Status == "New" ? "read" : "unread")
+                    </button>
+                </form>
+                <form method="post" asp-page-handler="Delete" asp-route-Filter="@Model.Filter" style="margin:0;"
+                      onsubmit="return confirm('Delete this feedback message?');">
+                    <input type="hidden" name="feedbackId" value="@f.FeedbackId" />
+                    <button type="submit" class="btn btn-sm btn-danger-outline"><i class="ti ti-trash"></i></button>
+                </form>
+            </div>
+        </div>
+    }
+</div>

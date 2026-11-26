@@ -1,0 +1,112 @@
+@page "{cvId:int}"
+@model CWE.Pages.Builder.CertificationsHobbiesModel
+@{
+    ViewData["Title"] = "Certifications & more";
+}
+
+<div class="container builder-intro">
+    <div class="eyebrow">Step 8 of 9</div>
+    <h1>Any certifications or interests to add?</h1>
+    <p>Both are optional. Certifications (even free online courses) can strengthen a thin CV; hobbies are a small, human touch — useful when you don't have much else to fill the page yet.</p>
+</div>
+
+<partial name="_BuilderTrail" model="@((8, Model.CVId))" />
+
+<div class="container builder-layout">
+    <div class="builder-form">
+        <div class="card">
+            <h3 style="margin-bottom:6px;">Certifications</h3>
+            <p class="hint" style="margin-top:0;margin-bottom:16px;">Include free ones too — Coursera, Google, freeCodeCamp, Red Hat, anything you completed.</p>
+
+            @if (Model.Certifications.Count > 0)
+            {
+                <div class="entry-list" style="margin-bottom:16px;">
+                    @foreach (var cert in Model.Certifications)
+                    {
+                        <div class="card entry-card" style="padding:16px 20px;">
+                            <div class="entry-card-head" style="margin-bottom:0;">
+                                <div>
+                                    <h3 style="font-size:0.98rem;">@cert.CertificateName</h3>
+                                    <div class="entry-card-meta">@cert.IssuingOrganisation</div>
+                                </div>
+                                <form method="post" asp-page-handler="DeleteCertification">
+                                    <input type="hidden" name="entryId" value="@cert.CertificationId" />
+                                    <button type="submit" class="btn-icon" aria-label="Remove"><i class="ti ti-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <form method="post" asp-page-handler="AddCertification">
+                <div class="field-row">
+                    <div class="field">
+                        <label asp-for="NewCertification.CertificateName">Certificate name</label>
+                        <input asp-for="NewCertification.CertificateName" type="text" placeholder="e.g. Google UX Design Certificate" />
+                    </div>
+                    <div class="field">
+                        <label asp-for="NewCertification.IssuingOrganisation">Issued by <span class="hint" style="display:inline">(optional)</span></label>
+                        <input asp-for="NewCertification.IssuingOrganisation" type="text" placeholder="e.g. Coursera" />
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label asp-for="NewCertification.IssueDate">Date <span class="hint" style="display:inline">(optional)</span></label>
+                        <input asp-for="NewCertification.IssueDate" type="date" />
+                    </div>
+                    <div class="field">
+                        <label asp-for="NewCertification.CredentialUrl">Link <span class="hint" style="display:inline">(optional)</span></label>
+                        <input asp-for="NewCertification.CredentialUrl" type="text" placeholder="Credential URL" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-secondary"><i class="ti ti-plus"></i> Add to my CV</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom:6px;">Hobbies & interests</h3>
+            <p class="hint" style="margin-top:0;margin-bottom:16px;">Keep it short — three or four is plenty.</p>
+
+            @if (Model.Hobbies.Count > 0)
+            {
+                <div class="tag-list">
+                    @foreach (var hobby in Model.Hobbies)
+                    {
+                        <span class="tag">
+                            @hobby.HobbyName
+                            <form method="post" asp-page-handler="DeleteHobby" style="display:inline;">
+                                <input type="hidden" name="entryId" value="@hobby.HobbyId" />
+                                <button type="submit" class="tag-remove" aria-label="Remove @hobby.HobbyName"><i class="ti ti-x"></i></button>
+                            </form>
+                        </span>
+                    }
+                </div>
+            }
+
+            <form method="post" asp-page-handler="AddHobby" class="field-row" style="align-items:end;">
+                <div class="field" style="margin-bottom:0;flex:1;">
+                    <label asp-for="NewHobby.HobbyName">Interest</label>
+                    <input asp-for="NewHobby.HobbyName" type="text" placeholder="e.g. Photography" />
+                </div>
+                <button type="submit" class="btn btn-secondary"><i class="ti ti-plus"></i> Add</button>
+            </form>
+        </div>
+
+        <div class="builder-actions">
+            <a asp-page="/Builder/SkillsLanguages" asp-route-cvId="@Model.CVId" class="btn btn-secondary">Back</a>
+            <a asp-page="/Builder/Preview" asp-route-cvId="@Model.CVId" class="btn btn-primary">Continue to preview</a>
+        </div>
+    </div>
+
+    <aside class="card cv-live-preview">
+        <div class="preview-label">Live preview</div>
+        <div class="preview-section-title" style="border-top:none;padding-top:0;">Certifications</div>
+        <p class="hint">@(Model.Certifications.Count == 0 ? "Nothing added yet." : string.Join(", ", Model.Certifications.Select(c => c.CertificateName)))</p>
+        <div class="preview-section-title">Hobbies</div>
+        <p class="hint">@(Model.Hobbies.Count == 0 ? "Nothing added yet." : string.Join(", ", Model.Hobbies.Select(h => h.HobbyName)))</p>
+    
+        @{ var recruiterTip = "Online course certificates (Google, Coursera, freeCodeCamp) are worth listing. For hobbies, pick ones that say something about you — skip generic fillers."; }
+        <partial name="_RecruiterTip" model="recruiterTip" />
+    </aside>
+</div>

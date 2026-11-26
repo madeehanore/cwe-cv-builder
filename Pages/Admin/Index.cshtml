@@ -1,0 +1,177 @@
+@page
+@model CWE.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Admin · Dashboard";
+
+    // ---- Signup bar chart geometry (server-rendered SVG, no JS library) ----
+    var chartW = 640.0; var chartH = 150.0; var padX = 10.0; var padTop = 14.0; var padBottom = 24.0;
+    var maxSignups = Math.Max(1, Model.SignupsByDay.Count > 0 ? Model.SignupsByDay.Max(s => s.Count) : 1);
+    var n = Math.Max(1, Model.SignupsByDay.Count);
+    var slot = (chartW - 2 * padX) / n;
+    var barW = Math.Max(8.0, slot * 0.55);
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+
+    var maxTemplate = Math.Max(1, Model.TemplateUsage.Count > 0 ? Model.TemplateUsage.Max(t => t.Count) : 1);
+}
+
+<div class="container" style="padding: 48px 24px 80px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+        <div>
+            <div class="eyebrow admin-eyebrow"><i class="ti ti-shield-lock"></i> Admin</div>
+            <h1 style="margin-bottom:4px;">Dashboard</h1>
+            <p style="margin:0;">How CWE is doing at a glance — and what needs your attention.</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a asp-page="/Admin/Users" class="btn btn-secondary"><i class="ti ti-users"></i> Users</a>
+            <a asp-page="/Admin/Feedback" class="btn btn-secondary"><i class="ti ti-message-2"></i> Feedback</a>
+        </div>
+    </div>
+
+    @if (Model.PendingResetRequests > 0 || Model.NewFeedbackCount > 0)
+    {
+        <div class="admin-notice" style="margin-top:24px;">
+            <i class="ti ti-bell-ringing"></i>
+            <div>
+                <strong>Needs attention:</strong>
+                @if (Model.PendingResetRequests > 0)
+                {
+                    <a asp-page="/Admin/Users">@Model.PendingResetRequests password reset request@(Model.PendingResetRequests == 1 ? "" : "s") waiting</a>
+                }
+                @if (Model.PendingResetRequests > 0 && Model.NewFeedbackCount > 0)
+                {
+                    <span> · </span>
+                }
+                @if (Model.NewFeedbackCount > 0)
+                {
+                    <a asp-page="/Admin/Feedback">@Model.NewFeedbackCount new feedback message@(Model.NewFeedbackCount == 1 ? "" : "s")</a>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="stats-strip">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="ti ti-users"></i></div>
+            <div>
+                <div class="stat-value">@Model.TotalUsers</div>
+                <div class="stat-label">Registered user@(Model.TotalUsers == 1 ? "" : "s") (+@Model.NewThisWeek this week)</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="ti ti-files"></i></div>
+            <div>
+                <div class="stat-value">@Model.TotalCVs</div>
+                <div class="stat-label">CVs created</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="ti ti-target-arrow"></i></div>
+            <div>
+                <div class="stat-value">@Model.TotalAtsChecks</div>
+                <div class="stat-label">ATS checks run</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="ti ti-gauge"></i></div>
+            <div>
+                <div class="stat-value">@(Model.AvgAtsScore?.ToString() ?? "—")</div>
+                <div class="stat-label">Average ATS score</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-panels">
+        <div class="card">
+            <h3 style="margin-bottom:4px;">Signups — last 14 days</h3>
+            <p class="hint" style="margin-bottom:10px;">New accounts per day.</p>
+            <svg viewBox="0 0 @chartW @chartH" role="img" aria-label="Signups per day, last 14 days" style="width:100%; height:auto; display:block;">
+                <line class="ats-chart-grid" x1="@padX" y1="@((chartH - padBottom).ToString("0.0", inv))" x2="@((chartW - padX).ToString("0.0", inv))" y2="@((chartH - padBottom).ToString("0.0", inv))"></line>
+                @for (int i = 0; i < Model.SignupsByDay.Count; i++)
+                {
+                    var (day, count) = Model.SignupsByDay[i];
+                    var barH = (chartH - padTop - padBottom) * count / maxSignups;
+                    var x = padX + i * slot + (slot - barW) / 2;
+                    var y = chartH - padBottom - barH;
+                    <rect class="admin-chart-bar" x="@x.ToString("0.0", inv)" y="@y.ToString("0.0", inv)" width="@barW.ToString("0.0", inv)" height="@Math.Max(barH, count > 0 ? 3 : 0).ToString("0.0", inv)" rx="3">
+                        <title>@day.ToString("d MMM"): @count signup@(count == 1 ? "" : "s")</title>
+                    </rect>
+                    @if (i % 2 == 0)
+                    {
+                        @* SVG <text> collides with Razor's reserved <text> tag, so emit it raw *@
+                        @Html.Raw($"<text class=\"ats-chart-label\" x=\"{(x + barW / 2).ToString("0.0", inv)}\" y=\"{chartH - 8}\" text-anchor=\"middle\">{day:d/M}</text>")
+                    }
+                }
+            </svg>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom:4px;">Template popularity</h3>
+            <p class="hint" style="margin-bottom:14px;">Which looks people actually pick.</p>
+            @if (Model.TemplateUsage.Count == 0)
+            {
+                <p class="hint">No CVs yet.</p>
+            }
+            @foreach (var (template, count) in Model.TemplateUsage)
+            {
+                <div class="admin-hbar-row">
+                    <span class="admin-hbar-label">@template</span>
+                    <div class="admin-hbar-track">
+                        <div class="admin-hbar-fill" style="width:@((100.0 * count / maxTemplate).ToString("0", inv))%;"></div>
+                    </div>
+                    <span class="admin-hbar-count">@count</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="admin-panels">
+        <div class="card">
+            <h3 style="margin-bottom:14px;">Latest feedback</h3>
+            @if (Model.LatestFeedback.Count == 0)
+            {
+                <p class="hint">Nothing yet — feedback users submit will show up here.</p>
+            }
+            @foreach (var f in Model.LatestFeedback)
+            {
+                <div class="admin-feed-item">
+                    <div class="admin-feed-head">
+                        <strong>@f.UserName</strong>
+                        <span class="admin-feed-cat">@f.Category</span>
+                        @if (f.Status == "New")
+                        {
+                            <span class="admin-badge admin-badge-alert">New</span>
+                        }
+                        <span class="hint" style="margin-left:auto;">@f.CreatedDate.ToLocalTime().ToString("d MMM")</span>
+                    </div>
+                    <p>@(f.Message.Length > 140 ? f.Message[..140] + "…" : f.Message)</p>
+                </div>
+            }
+            @if (Model.LatestFeedback.Count > 0)
+            {
+                <a asp-page="/Admin/Feedback">See all feedback →</a>
+            }
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom:14px;">Newest users</h3>
+            @if (Model.LatestUsers.Count == 0)
+            {
+                <p class="hint">No users yet.</p>
+            }
+            @foreach (var u in Model.LatestUsers)
+            {
+                <div class="admin-feed-item admin-feed-item-user">
+                    <div class="admin-avatar">@(string.IsNullOrEmpty(u.FullName) ? "?" : u.FullName[0..1].ToUpperInvariant())</div>
+                    <div>
+                        <a asp-page="/Admin/UserDetail" asp-route-userId="@u.UserId"><strong>@u.FullName</strong></a>
+                        <div class="admin-user-email">@u.Email · joined @u.CreatedDate.ToString("d MMM yyyy")</div>
+                    </div>
+                </div>
+            }
+            @if (Model.LatestUsers.Count > 0)
+            {
+                <a asp-page="/Admin/Users">Manage all users →</a>
+            }
+        </div>
+    </div>
+</div>

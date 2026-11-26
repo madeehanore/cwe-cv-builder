@@ -1,0 +1,25 @@
+@using CWE.Models
+@model List<Project>
+@if (Model.Count > 0)
+{
+    <section class="cv-sheet-section">
+        <h2>Projects</h2>
+        @foreach (var entry in Model)
+        {
+            <div class="cv-sheet-entry">
+                <div class="cv-sheet-entry-head">
+                    <strong>@entry.ProjectTitle</strong>
+                    @if (!string.IsNullOrWhiteSpace(entry.TechUsed))
+                    {
+                        <span class="cv-sheet-entry-dates">@entry.TechUsed</span>
+                    }
+                </div>
+                <p>@(entry.DescriptionAIEnhanced ?? entry.DescriptionOriginal)</p>
+                @if (!string.IsNullOrWhiteSpace(entry.ProjectLink))
+                {
+                    <p class="cv-sheet-link">@entry.ProjectLink</p>
+                }
+            </div>
+        }
+    </section>
+}

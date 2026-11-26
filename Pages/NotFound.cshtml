@@ -1,0 +1,17 @@
+@page
+@model CWE.Pages.NotFoundModel
+@{
+    ViewData["Title"] = "Page not found";
+}
+
+<div class="auth-wrap">
+    <div class="error-card">
+        <div class="error-icon error-icon-404">404</div>
+        <h1>This page doesn't exist</h1>
+        <p>The link may be old, or the address may have a typo. Either way, your CVs are exactly where you left them.</p>
+        <div class="error-actions">
+            <a asp-page="/Dashboard/Index" class="btn btn-primary">Back to my CVs</a>
+            <a asp-page="/Index" class="btn btn-secondary">Go to homepage</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,134 @@
+@page "{cvId:int}"
+@model CWE.Pages.Builder.VolunteerWorkModel
+@{
+    ViewData["Title"] = "Volunteer work";
+}
+
+<div class="container builder-intro">
+    <div class="eyebrow">Step 4 of 9</div>
+    <h1>Any volunteering or community work?</h1>
+    <p>Helping at an event, tutoring someone, community clean-ups, religious or cultural organisations — this counts, and recruiters do value it. If none applies to you, skip to the next step.</p>
+</div>
+
+<partial name="_BuilderTrail" model="@((4, Model.CVId))" />
+
+<div class="container builder-layout">
+    <div class="builder-form">
+        @if (Model.Entries.Count > 0)
+        {
+            <div class="entry-list">
+                @foreach (var entry in Model.Entries)
+                {
+                    <div class="card entry-card">
+                        <div class="entry-card-head">
+                            <div>
+                                <h3>@entry.RoleTitle</h3>
+                                <div class="entry-card-meta">@entry.Organisation@{
+                                    var range = CWE.Helpers.DateRange.Format(entry.StartDate, entry.EndDate, entry.IsCurrent);
+                                }@(string.IsNullOrEmpty(range) ? "" : $" · {range}")</div>
+                            </div>
+                            <form method="post" asp-page-handler="Delete">
+                                <input type="hidden" name="entryId" value="@entry.VolunteerId" />
+                                <button type="submit" class="btn-icon" aria-label="Remove entry"><i class="ti ti-trash"></i></button>
+                            </form>
+                        </div>
+                        <p>@(entry.DescriptionAIEnhanced ?? entry.DescriptionOriginal)</p>
+                    </div>
+                }
+            </div>
+        }
+
+        <form method="post" asp-page-handler="Add" class="card" id="addEntryForm">
+            <h3 style="margin-bottom: 16px;">Add volunteer work</h3>
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="NewEntry.RoleTitle">What did you do</label>
+                    <input asp-for="NewEntry.RoleTitle" type="text" placeholder="e.g. Event Volunteer" />
+                </div>
+                <div class="field">
+                    <label asp-for="NewEntry.Organisation">Where</label>
+                    <input asp-for="NewEntry.Organisation" type="text" placeholder="e.g. Community food drive" />
+                </div>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="NewEntry.StartDate">Start date <span class="hint" style="display:inline">(optional)</span></label>
+                    <input asp-for="NewEntry.StartDate" type="date" />
+                </div>
+                <div class="field">
+                    <label asp-for="NewEntry.EndDate">End date <span class="hint" style="display:inline">(leave blank if current)</span></label>
+                    <input asp-for="NewEntry.EndDate" type="date" />
+                </div>
+            </div>
+
+            <div class="field" style="display:flex;align-items:center;gap:8px;">
+                <input asp-for="NewEntry.IsCurrent" type="checkbox" style="width:auto;" id="isCurrentCheck" />
+                <label for="isCurrentCheck" style="margin:0;">I still volunteer here</label>
+            </div>
+
+            <div class="field ai-field">
+                <label for="volDescOriginal">What did you actually do?</label>
+                <p class="hint">Even something small and occasional is worth including — write it naturally.</p>
+                <textarea asp-for="NewEntry.DescriptionOriginal" id="volDescOriginal" rows="4" placeholder="e.g. I helped pack and hand out food parcels every weekend for about two months during the flood relief effort."></textarea>
+
+                <partial name="_StarterPhrases" model='("volDescOriginal", new[] {
+                    "Organised donation drives and helped distribute supplies to families in need.",
+                    "Assisted in running community events, handling registration and guiding attendees.",
+                    "Tutored younger students weekly, preparing simple materials and tracking their progress."
+                })' />
+
+                <button type="button" class="btn btn-secondary ai-enhance-btn" id="enhanceVolBtn" data-target="volDescOriginal" data-context="volunteer work">
+                    <i class="ti ti-sparkles"></i> Improve my wording
+                </button>
+
+                <div class="ai-result" id="volAiResult" style="display:none;">
+                    <div class="ai-result-label"><i class="ti ti-sparkles"></i> AI suggestion</div>
+                    <p class="ai-result-text" id="volAiText"></p>
+                    <div class="ai-result-actions">
+                        <button type="button" class="btn btn-primary btn-sm" id="acceptVolBtn">Use this instead</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="dismissVolBtn">Keep my original</button>
+                    </div>
+                </div>
+                <input type="hidden" asp-for="NewEntry.DescriptionAIEnhanced" id="volAiEnhancedInput" />
+            </div>
+
+            <button type="submit" class="btn btn-secondary">
+                <i class="ti ti-plus"></i> Add to my CV
+            </button>
+        </form>
+
+        <div class="builder-actions">
+            <a asp-page="/Builder/WorkExperience" asp-route-cvId="@Model.CVId" class="btn btn-secondary">Back</a>
+            <a asp-page="/Builder/ExtracurricularActivity" asp-route-cvId="@Model.CVId" class="btn btn-primary">Continue</a>
+        </div>
+    </div>
+
+    <aside class="card cv-live-preview">
+        <div class="preview-label">Live preview</div>
+        <div class="preview-section-title" style="border-top:none;padding-top:0;">Volunteer work</div>
+        @if (Model.Entries.Count == 0)
+        {
+            <p class="hint">Entries you add on the left will show up here.</p>
+        }
+        else
+        {
+            @foreach (var entry in Model.Entries)
+            {
+                <div class="preview-entry">
+                    <strong>@entry.RoleTitle</strong> — @entry.Organisation
+                    <p>@(entry.DescriptionAIEnhanced ?? entry.DescriptionOriginal)</p>
+                </div>
+            }
+        }
+    
+        @{ var recruiterTip = "Recruiters rate volunteering highly — it shows initiative and reliability. Describe it exactly like a job: what you did, for whom, and how often."; }
+        <partial name="_RecruiterTip" model="recruiterTip" />
+    </aside>
+</div>
+
+@section Scripts {
+    <script src="~/js/builder.js" asp-append-version="true"></script>
+}

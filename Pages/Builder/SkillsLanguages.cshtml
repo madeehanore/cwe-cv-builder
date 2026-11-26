@@ -1,0 +1,181 @@
+@page "{cvId:int}"
+@model CWE.Pages.Builder.SkillsLanguagesModel
+@{
+    ViewData["Title"] = "Skills & languages";
+}
+
+<div class="container builder-intro">
+    <div class="eyebrow">Step 7 of 9</div>
+    <h1>What are you good at?</h1>
+    <p>Include practical skills (software, tools, techniques) and any languages you speak — even conversationally. Add a few at a time; this goes quickly.</p>
+</div>
+
+<partial name="_BuilderTrail" model="@((7, Model.CVId))" />
+
+<div class="container builder-layout">
+    <div class="builder-form">
+        <div class="card">
+            <h3 style="margin-bottom:6px;">Skills</h3>
+            <p class="hint" style="margin-top:0;margin-bottom:16px;">Software, tools, languages you code in, or practical abilities — e.g. "Microsoft Excel", "Customer service", "Python".</p>
+
+            @if (Model.Skills.Count > 0)
+            {
+                <div class="tag-list">
+                    @foreach (var skill in Model.Skills)
+                    {
+                        <span class="tag">
+                            @skill.SkillName <span class="tag-level">@skill.ProficiencyLevel</span>
+                            <form method="post" asp-page-handler="DeleteSkill" style="display:inline;">
+                                <input type="hidden" name="entryId" value="@skill.SkillId" />
+                                <button type="submit" class="tag-remove" aria-label="Remove @skill.SkillName"><i class="ti ti-x"></i></button>
+                            </form>
+                        </span>
+                    }
+                </div>
+            }
+
+            <form method="post" asp-page-handler="AddSkill" class="field-row" style="align-items:end;">
+                <div class="field" style="margin-bottom:0;">
+                    <label asp-for="NewSkill.SkillName">Skill</label>
+                    <input asp-for="NewSkill.SkillName" type="text" placeholder="e.g. Microsoft Excel" />
+                </div>
+                <div class="field" style="margin-bottom:0;display:flex;gap:10px;align-items:end;">
+                    <div style="flex:1;">
+                        <label asp-for="NewSkill.ProficiencyLevel">Level</label>
+                        <select asp-for="NewSkill.ProficiencyLevel">
+                            <option>Beginner</option>
+                            <option selected>Intermediate</option>
+                            <option>Advanced</option>
+                            <option>Expert</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-secondary"><i class="ti ti-plus"></i> Add</button>
+                </div>
+            </form>
+
+            <div class="ai-suggest-block">
+                <button type="button" class="btn btn-secondary" id="suggestSkillsBtn" title="Suggests skills based on the experience, education, and projects already in this CV">
+                    <i class="ti ti-sparkles"></i> Suggest skills with AI
+                </button>
+                <div class="suggest-chips" id="skillSuggestChips" style="display:none;"></div>
+                <p class="hint" id="skillSuggestHint" style="display:none; margin-top:8px;">Tap a suggestion to add it straight to your list.</p>
+                <p class="ai-suggest-error" id="skillSuggestError" style="display:none;"></p>
+            </div>
+
+            <form method="post" asp-page-handler="AddSkill" id="chipAddForm" style="display:none;">
+                <input type="hidden" name="NewSkill.SkillName" id="chipSkillName" />
+                <input type="hidden" name="NewSkill.ProficiencyLevel" value="Intermediate" />
+            </form>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom:6px;">Languages</h3>
+            <p class="hint" style="margin-top:0;margin-bottom:16px;">Speaking a second (or third) language is genuinely valuable to list, even at a basic level.</p>
+
+            @if (Model.Languages.Count > 0)
+            {
+                <div class="tag-list">
+                    @foreach (var lang in Model.Languages)
+                    {
+                        <span class="tag">
+                            @lang.LanguageName <span class="tag-level">@lang.ProficiencyLevel</span>
+                            <form method="post" asp-page-handler="DeleteLanguage" style="display:inline;">
+                                <input type="hidden" name="entryId" value="@lang.LanguageId" />
+                                <button type="submit" class="tag-remove" aria-label="Remove @lang.LanguageName"><i class="ti ti-x"></i></button>
+                            </form>
+                        </span>
+                    }
+                </div>
+            }
+
+            <form method="post" asp-page-handler="AddLanguage" class="field-row" style="align-items:end;">
+                <div class="field" style="margin-bottom:0;">
+                    <label asp-for="NewLanguage.LanguageName">Language</label>
+                    <input asp-for="NewLanguage.LanguageName" type="text" placeholder="e.g. Malay" />
+                </div>
+                <div class="field" style="margin-bottom:0;display:flex;gap:10px;align-items:end;">
+                    <div style="flex:1;">
+                        <label asp-for="NewLanguage.ProficiencyLevel">Level</label>
+                        <select asp-for="NewLanguage.ProficiencyLevel">
+                            <option>Basic</option>
+                            <option selected>Conversational</option>
+                            <option>Fluent</option>
+                            <option>Native</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-secondary"><i class="ti ti-plus"></i> Add</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="builder-actions">
+            <a asp-page="/Builder/Projects" asp-route-cvId="@Model.CVId" class="btn btn-secondary">Back</a>
+            <a asp-page="/Builder/CertificationsHobbies" asp-route-cvId="@Model.CVId" class="btn btn-primary">Continue</a>
+        </div>
+    </div>
+
+    <aside class="card cv-live-preview">
+        <div class="preview-label">Live preview</div>
+        <div class="preview-section-title" style="border-top:none;padding-top:0;">Skills</div>
+        <p class="hint">@(Model.Skills.Count == 0 ? "Nothing added yet." : string.Join(", ", Model.Skills.Select(s => s.SkillName)))</p>
+        <div class="preview-section-title">Languages</div>
+        <p class="hint">@(Model.Languages.Count == 0 ? "Nothing added yet." : string.Join(", ", Model.Languages.Select(l => l.LanguageName)))</p>
+    
+        @{ var recruiterTip = "Be honest with levels — an interviewer may test them. Languages count even at conversational level, and soft skills like customer service belong here too."; }
+        <partial name="_RecruiterTip" model="recruiterTip" />
+    </aside>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var btn = document.getElementById("suggestSkillsBtn");
+            if (!btn) return;
+            var chips = document.getElementById("skillSuggestChips");
+            var hint = document.getElementById("skillSuggestHint");
+            var errBox = document.getElementById("skillSuggestError");
+
+            btn.addEventListener("click", async function () {
+                var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                var originalLabel = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = "<i class=\"ti ti-loader-2 spin\"></i> Thinking…";
+                errBox.style.display = "none";
+
+                try {
+                    var response = await fetch(window.location.pathname + "?handler=SuggestSkills", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "RequestVerificationToken": tokenInput ? tokenInput.value : ""
+                        },
+                        body: JSON.stringify({})
+                    });
+                    var data = await response.json();
+                    if (!response.ok) throw new Error(data.error || "Something went wrong.");
+
+                    chips.innerHTML = "";
+                    data.skills.forEach(function (skill) {
+                        var chip = document.createElement("button");
+                        chip.type = "button";
+                        chip.className = "suggest-chip";
+                        chip.innerHTML = "<i class=\"ti ti-plus\"></i> " + skill.replace(/</g, "&lt;");
+                        chip.addEventListener("click", function () {
+                            document.getElementById("chipSkillName").value = skill;
+                            document.getElementById("chipAddForm").submit();
+                        });
+                        chips.appendChild(chip);
+                    });
+                    chips.style.display = "flex";
+                    hint.style.display = "block";
+                } catch (err) {
+                    errBox.textContent = err.message;
+                    errBox.style.display = "block";
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = originalLabel;
+                }
+            });
+        })();
+    </script>
+}

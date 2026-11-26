@@ -1,0 +1,95 @@
+@page
+@model CWE.Pages.CheckCvModel
+@{
+    ViewData["Title"] = "Check your CV";
+}
+
+<div class="container builder-intro">
+    <div class="eyebrow">Free · No account needed</div>
+    <h1>How would your CV score?</h1>
+    <p>Upload a CV you already have — even one made somewhere else — and see how it would hold up against an Applicant Tracking System, plus exactly what to fix.</p>
+</div>
+
+<div class="container" style="max-width: 720px; padding: 0 24px 80px;">
+
+    @if (!Model.HasResult)
+    {
+        <form method="post" enctype="multipart/form-data" class="card">
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="ai-result ai-result-error" style="margin-bottom:20px;">
+                    <p class="ai-result-text" style="margin:0;">@Model.ErrorMessage</p>
+                </div>
+            }
+
+            <div class="field">
+                <label asp-for="CvFile">Upload your CV</label>
+                <p class="hint" style="margin-top:0;margin-bottom:10px;">PDF, Word (.docx), or plain text — up to 5MB.</p>
+                <input asp-for="CvFile" type="file" accept=".pdf,.docx,.txt" />
+            </div>
+
+            <div style="text-align:center; color:var(--text-muted); font-size:0.85rem; margin:16px 0;">— or —</div>
+
+            <div class="field">
+                <label asp-for="PastedText">Paste your CV text instead</label>
+                <textarea asp-for="PastedText" rows="8" placeholder="Paste the full text of your CV here..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="checkBtn"><i class="ti ti-sparkles"></i> Check my CV</button>
+        </form>
+    }
+    else
+    {
+        <div class="card ats-result-card">
+            <div class="ats-gauge" style="--score: @Model.Score; --gauge-color: @Model.GaugeColor;">
+                <div class="ats-gauge-inner">
+                    <span class="ats-gauge-number">@Model.Score</span>
+                    <span class="ats-gauge-label">/ 100</span>
+                </div>
+            </div>
+            <div class="ats-result-meta">
+                <div class="ats-result-headline">@Model.ScoreHeadline</div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+            <h3 style="margin-bottom:14px;">How to improve</h3>
+            <ul class="ats-suggestions">
+                @foreach (var suggestion in Model.Suggestions)
+                {
+                    <li><i class="ti ti-arrow-right"></i> @suggestion</li>
+                }
+            </ul>
+        </div>
+
+        <div class="card" style="margin-top:20px; text-align:center; background:var(--coral-tint); border-color:var(--coral);">
+            <h3 style="margin-bottom:8px;">Want these fixed for you?</h3>
+            <p>CWE builds a properly structured, ATS-friendly CV from the ground up — with AI help turning your real experience into the wording recruiters expect. Free, no catch.</p>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-page="/Builder/SelectTemplate" class="btn btn-primary">Build my CV now</a>
+            }
+            else
+            {
+                <a asp-page="/Account/Register" class="btn btn-primary">Build my CV free</a>
+            }
+        </div>
+
+        <form method="post" asp-page-handler="Reset" style="margin-top:20px; text-align:center;">
+            <button type="submit" class="btn btn-secondary">Check a different CV</button>
+        </form>
+    }
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var form = document.querySelector("form[enctype]");
+        var btn = document.getElementById("checkBtn");
+        if (form && btn) {
+            form.addEventListener("submit", function () {
+                btn.disabled = true;
+                btn.innerHTML = "<i class=\"ti ti-loader-2 spin\"></i> Reading your CV...";
+            });
+        }
+    });
+</script>

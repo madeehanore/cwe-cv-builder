@@ -1,0 +1,123 @@
+@page "{cvId:int}"
+@model CWE.Pages.Builder.ExtracurricularActivityModel
+@{
+    ViewData["Title"] = "Extracurricular activities";
+}
+
+<div class="container builder-intro">
+    <div class="eyebrow">Step 5 of 9</div>
+    <h1>Clubs, sports, or societies?</h1>
+    <p>Being part of a club, sports team, student society, or committee shows initiative and teamwork — even without a formal "title."</p>
+</div>
+
+<partial name="_BuilderTrail" model="@((5, Model.CVId))" />
+
+<div class="container builder-layout">
+    <div class="builder-form">
+        @if (Model.Entries.Count > 0)
+        {
+            <div class="entry-list">
+                @foreach (var entry in Model.Entries)
+                {
+                    <div class="card entry-card">
+                        <div class="entry-card-head">
+                            <div>
+                                <h3>@entry.ActivityName</h3>
+                                <div class="entry-card-meta">@entry.RoleOrPosition@{
+                                    var range = CWE.Helpers.DateRange.Format(entry.StartDate, entry.EndDate);
+                                }@(string.IsNullOrEmpty(range) ? "" : $"{(string.IsNullOrWhiteSpace(entry.RoleOrPosition) ? "" : " · ")}{range}")</div>
+                            </div>
+                            <form method="post" asp-page-handler="Delete">
+                                <input type="hidden" name="entryId" value="@entry.ActivityId" />
+                                <button type="submit" class="btn-icon" aria-label="Remove entry"><i class="ti ti-trash"></i></button>
+                            </form>
+                        </div>
+                        <p>@(entry.DescriptionAIEnhanced ?? entry.DescriptionOriginal)</p>
+                    </div>
+                }
+            </div>
+        }
+
+        <form method="post" asp-page-handler="Add" class="card" id="addEntryForm">
+            <h3 style="margin-bottom: 16px;">Add an activity</h3>
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="NewEntry.ActivityName">Club, team, or society</label>
+                    <input asp-for="NewEntry.ActivityName" type="text" placeholder="e.g. University Robotics Club" />
+                </div>
+                <div class="field">
+                    <label asp-for="NewEntry.RoleOrPosition">Your role <span class="hint" style="display:inline">(optional)</span></label>
+                    <input asp-for="NewEntry.RoleOrPosition" type="text" placeholder="e.g. Member, or Treasurer" />
+                </div>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="NewEntry.StartDate">Start date <span class="hint" style="display:inline">(optional)</span></label>
+                    <input asp-for="NewEntry.StartDate" type="date" />
+                </div>
+                <div class="field">
+                    <label asp-for="NewEntry.EndDate">End date <span class="hint" style="display:inline">(optional)</span></label>
+                    <input asp-for="NewEntry.EndDate" type="date" />
+                </div>
+            </div>
+
+            <div class="field ai-field">
+                <label for="extraDescOriginal">What did you do there?</label>
+                <p class="hint">A sentence or two on what the group does and your part in it.</p>
+                <textarea asp-for="NewEntry.DescriptionOriginal" id="extraDescOriginal" rows="4" placeholder="e.g. I joined the robotics club in my second year and helped build a line-following robot for a small inter-university competition."></textarea>
+
+                <button type="button" class="btn btn-secondary ai-enhance-btn" id="enhanceExtraBtn" data-target="extraDescOriginal" data-context="extracurricular activity">
+                    <i class="ti ti-sparkles"></i> Improve my wording
+                </button>
+
+                <div class="ai-result" id="extraAiResult" style="display:none;">
+                    <div class="ai-result-label"><i class="ti ti-sparkles"></i> AI suggestion</div>
+                    <p class="ai-result-text" id="extraAiText"></p>
+                    <div class="ai-result-actions">
+                        <button type="button" class="btn btn-primary btn-sm" id="acceptExtraBtn">Use this instead</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="dismissExtraBtn">Keep my original</button>
+                    </div>
+                </div>
+                <input type="hidden" asp-for="NewEntry.DescriptionAIEnhanced" id="extraAiEnhancedInput" />
+            </div>
+
+            <button type="submit" class="btn btn-secondary">
+                <i class="ti ti-plus"></i> Add to my CV
+            </button>
+        </form>
+
+        <div class="builder-actions">
+            <a asp-page="/Builder/VolunteerWork" asp-route-cvId="@Model.CVId" class="btn btn-secondary">Back</a>
+            <a asp-page="/Builder/Projects" asp-route-cvId="@Model.CVId" class="btn btn-primary">Continue</a>
+        </div>
+    </div>
+
+    <aside class="card cv-live-preview">
+        <div class="preview-label">Live preview</div>
+        <div class="preview-section-title" style="border-top:none;padding-top:0;">Activities</div>
+        @if (Model.Entries.Count == 0)
+        {
+            <p class="hint">Activities you add on the left will show up here.</p>
+        }
+        else
+        {
+            @foreach (var entry in Model.Entries)
+            {
+                <div class="preview-entry">
+                    <strong>@entry.ActivityName</strong>@(string.IsNullOrWhiteSpace(entry.RoleOrPosition) ? "" : $" — {entry.RoleOrPosition}")
+                    <p>@(entry.DescriptionAIEnhanced ?? entry.DescriptionOriginal)</p>
+                </div>
+            }
+        }
+    
+        @{ var recruiterTip = "Clubs, societies, sports teams, events you helped run — these show teamwork and commitment, which is exactly what entry-level hiring looks for."; }
+        <partial name="_RecruiterTip" model="recruiterTip" />
+    </aside>
+</div>
+
+@section Scripts {
+    <script src="~/js/builder.js" asp-append-version="true"></script>
+}

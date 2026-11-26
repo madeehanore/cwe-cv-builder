@@ -1,0 +1,47 @@
+@page
+@model CWE.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<div class="auth-wrap">
+    <div class="auth-split">
+        <div class="auth-brand">
+            <i class="ti ti-sparkles auth-brand-spark spark-a" aria-hidden="true"></i>
+            <i class="ti ti-star auth-brand-spark spark-b" aria-hidden="true"></i>
+            <h2>Welcome back</h2>
+            <p>Pick up right where you left off.</p>
+            <ul class="auth-brand-list">
+                <li><i class="ti ti-files"></i> All your CVs, saved and ready</li>
+                <li><i class="ti ti-target-arrow"></i> Track your ATS score progress</li>
+                <li><i class="ti ti-download"></i> Download updated PDFs anytime</li>
+            </ul>
+        </div>
+
+        <div class="auth-form-side">
+            <h1>Log in</h1>
+            <p>Good to see you again.</p>
+
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <form method="post">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div class="field">
+                    <label asp-for="Input.Email">Email</label>
+                    <input asp-for="Input.Email" type="email" autocomplete="email" placeholder="you@example.com" />
+                    <span asp-validation-for="Input.Email"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Input.Password">Password</label>
+                    <input asp-for="Input.Password" type="password" autocomplete="current-password" />
+                    <span asp-validation-for="Input.Password"></span>
+                    <p class="hint" style="margin-top:8px;"><a asp-page="/Account/ForgotPassword">Forgot your password?</a></p>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Log in</button>
+            </form>
+
+            <p class="auth-foot">New to CWE? <a asp-page="/Account/Register">Create a free account</a></p>
+        </div>
+    </div>
+</div>

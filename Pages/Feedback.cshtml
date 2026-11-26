@@ -1,0 +1,62 @@
+@page
+@model CWE.Pages.FeedbackModel
+@{
+    ViewData["Title"] = "Feedback";
+}
+
+<div class="container builder-intro">
+    <div class="eyebrow">Feedback</div>
+    <h1>Tell us what you think</h1>
+    <p>Found a bug? Missing a feature? Something worked great? It all goes straight to the CWE team — and it genuinely shapes what gets built next.</p>
+</div>
+
+<div class="container" style="max-width: 680px; padding: 0 24px 80px;">
+    @if (Model.Submitted)
+    {
+        <div class="ai-result" style="border-color: var(--success); margin-bottom: 20px;">
+            <p class="ai-result-text" style="margin:0;">
+                <i class="ti ti-circle-check" style="color:var(--success);"></i>
+                Thank you — your feedback is in. The team reads every message.
+            </p>
+        </div>
+    }
+
+    <form method="post" class="card">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <div class="field">
+            <label asp-for="Input.Category">What kind of feedback is it?</label>
+            <select asp-for="Input.Category">
+                <option value="Bug">🐞 Something's broken</option>
+                <option value="Idea" selected>💡 An idea or request</option>
+                <option value="Praise">💛 Something I liked</option>
+                <option value="Other">💬 Something else</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label asp-for="Input.Message">Your message</label>
+            <textarea asp-for="Input.Message" rows="6" placeholder="Be as specific as you like — what happened, what you expected, what would help."></textarea>
+            <span asp-validation-for="Input.Message"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary"><i class="ti ti-send"></i> Send feedback</button>
+    </form>
+
+    @if (Model.MyFeedback.Count > 0)
+    {
+        <div class="card" style="margin-top:20px;">
+            <h3 style="margin-bottom:14px;">Your previous messages</h3>
+            @foreach (var f in Model.MyFeedback)
+            {
+                <div class="admin-feed-item">
+                    <div class="admin-feed-head">
+                        <span class="admin-feed-cat">@f.Category</span>
+                        <span class="hint" style="margin-left:auto;">@f.CreatedDate.ToLocalTime().ToString("d MMM yyyy")</span>
+                    </div>
+                    <p>@f.Message</p>
+                </div>
+            }
+        </div>
+    }
+</div>

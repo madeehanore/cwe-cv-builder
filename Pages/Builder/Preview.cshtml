@@ -1,0 +1,575 @@
+@page "{cvId:int}"
+@model CWE.Pages.Builder.PreviewModel
+@{
+    ViewData["Title"] = "Preview & download";
+    Layout = null;
+    var layoutKey = Model.Template?.LayoutKey ?? "clarity";
+    var summary = Model.Details?.SummaryAIEnhanced ?? Model.Details?.SummaryOriginal;
+    var metaParts = new[] { Model.Details?.PhoneNumber, Model.Details?.EmailAddress, Model.Details?.Location, Model.Details?.LinkedInUrl }.Where(s => !string.IsNullOrWhiteSpace(s));
+    var hasAnyContent = Model.WorkExperiences.Count > 0 || Model.Educations.Count > 0 || Model.VolunteerWorks.Count > 0
+        || Model.Activities.Count > 0 || Model.Projects.Count > 0 || Model.Skills.Count > 0
+        || Model.Languages.Count > 0 || Model.Certifications.Count > 0 || Model.Hobbies.Count > 0
+        || !string.IsNullOrWhiteSpace(summary);
+
+    var currentAccent = Model.CVEntity?.AccentColorHex;
+    var currentFontKey = Model.CVEntity?.FontPairingKey ?? "friendly";
+    var currentDensity = Model.CVEntity?.Density ?? "comfortable";
+    var currentFontScale = Model.CVEntity?.FontScale ?? "medium";
+    var showPhoto = Model.CVEntity?.ShowPhoto ?? true;
+    var currentPaper = Model.CVEntity?.PaperSize ?? "a4";
+    var currentMargins = Model.CVEntity?.PageMargins ?? "normal";
+
+    // Effective accent: the user's custom pick, or the template's signature color.
+    var templateDefaultAccent = layoutKey switch
+    {
+        "horizon" => "#1F6F5C",
+        "foundation" => "#C98A2E",
+        "timeline" => "#6B5CA5",
+        _ => "#E85A42"
+    };
+    var effectiveAccent = string.IsNullOrWhiteSpace(currentAccent) ? templateDefaultAccent : currentAccent;
+
+    // Precomputed tints (blend toward white) because the PDF renderer can't
+    // evaluate CSS color-mix(). soft ≈ 11% strength, border ≈ 24%.
+    string BlendWithWhite(string hex, double amount)
+    {
+        hex = hex.TrimStart('#');
+        if (hex.Length == 3) hex = string.Concat(hex.Select(ch => $"{ch}{ch}"));
+        if (hex.Length != 6) return "#EEEEEE";
+        int r = Convert.ToInt32(hex[..2], 16), g = Convert.ToInt32(hex.Substring(2, 2), 16), b = Convert.ToInt32(hex.Substring(4, 2), 16);
+        int mix(int chn) => (int)Math.Round(255 - (255 - chn) * amount);
+        return $"#{mix(r):X2}{mix(g):X2}{mix(b):X2}";
+    }
+    var accentSoft = BlendWithWhite(effectiveAccent, 0.11);
+    var accentBorder = BlendWithWhite(effectiveAccent, 0.24);
+
+    var customStyles = new List<string>
+    {
+        $"--cv-accent: {effectiveAccent};",
+        $"--cv-accent-soft: {accentSoft};",
+        $"--cv-accent-border: {accentBorder};"
+    };
+    if (CWE.Pages.Builder.PreviewModel.FontPairings.TryGetValue(currentFontKey, out var activePairing))
+    {
+        customStyles.Add($"--cv-font-heading: '{activePairing.Heading}', sans-serif;");
+        customStyles.Add($"--cv-font-body: '{activePairing.Body}', sans-serif;");
+    }
+    var cvSheetStyle = string.Join(" ", customStyles);
+    var cvSheetModifiers = $"cv-density-{currentDensity} cv-scale-{currentFontScale} cv-margins-{currentMargins}" + (showPhoto ? "" : " cv-hide-photo");
+    var rawName = Model.Details?.FullName ?? "My";
+    var safeFileName = string.Concat(rawName.Select(ch => char.IsLetterOrDigit(ch) ? ch : '_')) + "_CV.pdf";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Preview — @Model.Details?.FullName</title>
+    <meta name="theme-color" content="#E85A42" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=Lora:wght@500;600&family=Poppins:wght@500;600&family=Inter:wght@400;500&family=Space+Grotesk:wght@500;600&family=Playfair+Display:wght@500;600&family=Nunito:wght@600;700&family=Nunito+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script>
+        (function () {
+            var t = localStorage.getItem("cwe-theme");
+            if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", t);
+        })();
+    </script>
+</head>
+<body>
+    <header class="site-header no-print">
+        <nav class="site-nav">
+            <a asp-page="/Dashboard/Index" class="wordmark">cw<span>e</span></a>
+            <div class="nav-links">
+                <a asp-page="/Builder/SelectTemplate" asp-route-cvId="@Model.CVId" class="btn btn-secondary">Change template</a>
+                <a asp-page="/Builder/AtsChecker" asp-route-cvId="@Model.CVId" class="btn btn-secondary">Judge my CV</a>
+                <a asp-page="/Builder/CertificationsHobbies" asp-route-cvId="@Model.CVId" class="btn btn-secondary">Back to editing</a>
+                <button class="btn btn-primary" id="downloadBtn"><i class="ti ti-download"></i> Download PDF</button>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container preview-page no-print">
+        <div class="eyebrow">Step 9 of 9</div>
+        <h1>Ready when you are</h1>
+        <p>This is your CV in the <strong>@(Model.Template?.TemplateName ?? "Clarity")</strong> template. <strong>Download PDF</strong> saves it instantly — as real, selectable text that ATS software can read.</p>
+        <p class="hint">Prefer your browser's print view? <a href="#" id="printFallbackLink">Print instead</a>.</p>
+    </div>
+
+    <div class="container no-print">
+        @Html.AntiForgeryToken()
+
+        <div class="strength-panel">
+            <div class="strength-head">
+                <div>
+                    <div class="strength-title"><i class="ti ti-flame"></i> CV Strength</div>
+                    <div class="strength-label">@Model.StrengthLabel</div>
+                </div>
+                <div class="strength-score"><span id="strengthNumber">@Model.StrengthScore</span><small>/100</small></div>
+            </div>
+            <div class="strength-bar"><div class="strength-bar-fill" style="width:@(Model.StrengthScore)%;"></div></div>
+            @if (Model.StrengthTips.Count > 0)
+            {
+                <ul class="strength-tips">
+                    @foreach (var tip in Model.StrengthTips)
+                    {
+                        <li><i class="ti ti-arrow-up-right"></i> @tip</li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="strength-done"><i class="ti ti-confetti"></i> Every box ticked — this CV is genuinely ready to send.</p>
+            }
+        </div>
+
+        <div class="customize-panel">
+            <div class="customize-row">
+                <div class="customize-label">Accent color</div>
+                @foreach (var swatch in CWE.Pages.Builder.PreviewModel.AccentSwatches)
+                {
+                    <button type="button" class="color-swatch @(swatch == currentAccent ? "active" : "")" data-color="@swatch" style="background:@swatch;" aria-label="Use accent color @swatch"></button>
+                }
+                <span class="color-swatch-custom" title="Pick any color">
+                    <input type="color" id="customColorInput" value="@(currentAccent ?? "#E85A42")" aria-label="Pick a custom accent color" />
+                </span>
+            </div>
+            <div class="customize-row">
+                <div class="customize-label">Font pairing</div>
+                @foreach (var kvp in CWE.Pages.Builder.PreviewModel.FontPairings)
+                {
+                    <button type="button" class="font-pairing-card @(kvp.Key == currentFontKey ? "active" : "")" data-font-key="@kvp.Key" data-heading="@kvp.Value.Heading" data-body="@kvp.Value.Body">
+                        <div class="fp-name">@kvp.Value.Label</div>
+                        <div class="fp-sample" style="font-family:'@kvp.Value.Heading', sans-serif;">Aa</div>
+                    </button>
+                }
+            </div>
+            <div class="customize-row">
+                <div class="customize-label">Spacing</div>
+                <div class="segmented" id="densityControl">
+                    <button type="button" data-density="compact" class="@(currentDensity == "compact" ? "active" : "")">Compact</button>
+                    <button type="button" data-density="comfortable" class="@(currentDensity == "comfortable" ? "active" : "")">Comfortable</button>
+                    <button type="button" data-density="spacious" class="@(currentDensity == "spacious" ? "active" : "")">Spacious</button>
+                </div>
+            </div>
+            <div class="customize-row">
+                <div class="customize-label">Text size</div>
+                <div class="segmented" id="fontScaleControl">
+                    <button type="button" data-scale="small" class="@(currentFontScale == "small" ? "active" : "")">Small</button>
+                    <button type="button" data-scale="medium" class="@(currentFontScale == "medium" ? "active" : "")">Medium</button>
+                    <button type="button" data-scale="large" class="@(currentFontScale == "large" ? "active" : "")">Large</button>
+                </div>
+            </div>
+            <div class="customize-row">
+                <div class="customize-label">Page margins</div>
+                <div class="segmented" id="marginsControl" title="How much breathing room around the edge of the page — narrow fits more on one page">
+                    <button type="button" data-margins="narrow" class="@(currentMargins == "narrow" ? "active" : "")">Narrow</button>
+                    <button type="button" data-margins="normal" class="@(currentMargins == "normal" ? "active" : "")">Normal</button>
+                    <button type="button" data-margins="wide" class="@(currentMargins == "wide" ? "active" : "")">Wide</button>
+                </div>
+            </div>
+            <div class="customize-row">
+                <div class="customize-label">Options</div>
+                <label class="toggle-chip @(showPhoto ? "active" : "")" id="photoToggle" title="Show or hide your profile photo on the CV">
+                    <input type="checkbox" @(showPhoto ? "checked" : "") />
+                    <i class="ti ti-user-circle"></i> Show photo
+                </label>
+                <div class="segmented" id="paperControl" title="Paper size used when downloading the PDF">
+                    <button type="button" data-paper="a4" class="@(currentPaper == "a4" ? "active" : "")">A4</button>
+                    <button type="button" data-paper="letter" class="@(currentPaper == "letter" ? "active" : "")">Letter</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cv-sheet-wrap">
+
+    @if (!hasAnyContent)
+    {
+        <div class="cv-sheet @cvSheetModifiers" id="cvSheet" style="@cvSheetStyle">
+            <p class="hint">Your CV is still empty — go back and add your details and experience.</p>
+        </div>
+    }
+    else if (layoutKey == "horizon")
+    {
+        <div class="cv-sheet cv-sheet--horizon @cvSheetModifiers" id="cvSheet" style="@cvSheetStyle">
+            <div class="cv-sidebar">
+                @if (!string.IsNullOrEmpty(Model.Details?.ProfileImagePath))
+                {
+                    <img class="cv-sheet-photo" src="~/@Model.Details.ProfileImagePath" alt="" />
+                }
+                <h1 class="cv-sheet-name">@(Model.Details?.FullName ?? "Your name")</h1>
+                @foreach (var m in metaParts) { <div class="cv-sidebar-meta">@m</div> }
+                <partial name="~/Pages/Shared/CvSections/_CvSkills.cshtml" model="Model.Skills" />
+                <partial name="~/Pages/Shared/CvSections/_CvLanguages.cshtml" model="Model.Languages" />
+                <partial name="~/Pages/Shared/CvSections/_CvCertifications.cshtml" model="Model.Certifications" />
+            </div>
+            <div class="cv-main">
+                <partial name="~/Pages/Shared/CvSections/_CvSummary.cshtml" model="summary" />
+                <partial name="~/Pages/Shared/CvSections/_CvExperience.cshtml" model="Model.WorkExperiences" />
+                <partial name="~/Pages/Shared/CvSections/_CvEducation.cshtml" model="Model.Educations" />
+                <partial name="~/Pages/Shared/CvSections/_CvVolunteer.cshtml" model="Model.VolunteerWorks" />
+                <partial name="~/Pages/Shared/CvSections/_CvActivities.cshtml" model="Model.Activities" />
+                <partial name="~/Pages/Shared/CvSections/_CvProjects.cshtml" model="Model.Projects" />
+                <partial name="~/Pages/Shared/CvSections/_CvHobbies.cshtml" model="Model.Hobbies" />
+            </div>
+        </div>
+    }
+    else if (layoutKey == "foundation")
+    {
+        <div class="cv-sheet cv-sheet--foundation @cvSheetModifiers" id="cvSheet" style="@cvSheetStyle">
+            <div class="cv-banner">
+                @if (!string.IsNullOrEmpty(Model.Details?.ProfileImagePath))
+                {
+                    <img class="cv-sheet-photo" src="~/@Model.Details.ProfileImagePath" alt="" />
+                }
+                <div>
+                    <h1 class="cv-sheet-name">@(Model.Details?.FullName ?? "Your name")</h1>
+                    <div class="cv-sheet-meta">@string.Join("  ·  ", metaParts)</div>
+                </div>
+            </div>
+            <div class="cv-body">
+                <partial name="~/Pages/Shared/CvSections/_CvSummary.cshtml" model="summary" />
+                <partial name="~/Pages/Shared/CvSections/_CvEducation.cshtml" model="Model.Educations" />
+                <partial name="~/Pages/Shared/CvSections/_CvVolunteer.cshtml" model="Model.VolunteerWorks" />
+                <partial name="~/Pages/Shared/CvSections/_CvActivities.cshtml" model="Model.Activities" />
+                <partial name="~/Pages/Shared/CvSections/_CvProjects.cshtml" model="Model.Projects" />
+                <partial name="~/Pages/Shared/CvSections/_CvExperience.cshtml" model="Model.WorkExperiences" />
+                <partial name="~/Pages/Shared/CvSections/_CvSkills.cshtml" model="Model.Skills" />
+                <partial name="~/Pages/Shared/CvSections/_CvLanguages.cshtml" model="Model.Languages" />
+                <partial name="~/Pages/Shared/CvSections/_CvCertifications.cshtml" model="Model.Certifications" />
+                <partial name="~/Pages/Shared/CvSections/_CvHobbies.cshtml" model="Model.Hobbies" />
+            </div>
+        </div>
+    }
+    else if (layoutKey == "momentum")
+    {
+        <div class="cv-sheet cv-sheet--momentum @cvSheetModifiers" id="cvSheet" style="@cvSheetStyle">
+            <div class="cv-momentum-band">
+                <div class="cv-momentum-band-inner">
+                    @if (!string.IsNullOrEmpty(Model.Details?.ProfileImagePath))
+                    {
+                        <img class="cv-sheet-photo" src="~/@Model.Details.ProfileImagePath" alt="" />
+                    }
+                    <div>
+                        <h1 class="cv-sheet-name">@(Model.Details?.FullName ?? "Your name")</h1>
+                        <div class="cv-sheet-meta">@string.Join("  ·  ", metaParts)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="cv-body">
+                <partial name="~/Pages/Shared/CvSections/_CvSummary.cshtml" model="summary" />
+                <partial name="~/Pages/Shared/CvSections/_CvExperience.cshtml" model="Model.WorkExperiences" />
+                <partial name="~/Pages/Shared/CvSections/_CvProjects.cshtml" model="Model.Projects" />
+                <partial name="~/Pages/Shared/CvSections/_CvEducation.cshtml" model="Model.Educations" />
+                <partial name="~/Pages/Shared/CvSections/_CvVolunteer.cshtml" model="Model.VolunteerWorks" />
+                <partial name="~/Pages/Shared/CvSections/_CvActivities.cshtml" model="Model.Activities" />
+                <partial name="~/Pages/Shared/CvSections/_CvSkills.cshtml" model="Model.Skills" />
+                <partial name="~/Pages/Shared/CvSections/_CvLanguages.cshtml" model="Model.Languages" />
+                <partial name="~/Pages/Shared/CvSections/_CvCertifications.cshtml" model="Model.Certifications" />
+                <partial name="~/Pages/Shared/CvSections/_CvHobbies.cshtml" model="Model.Hobbies" />
+            </div>
+        </div>
+    }
+    else if (layoutKey == "timeline")
+    {
+        <div class="cv-sheet cv-sheet--timeline @cvSheetModifiers" id="cvSheet" style="@cvSheetStyle">
+            @if (!string.IsNullOrEmpty(Model.Details?.ProfileImagePath))
+            {
+                <img class="cv-sheet-photo" src="~/@Model.Details.ProfileImagePath" alt="" />
+            }
+            <h1 class="cv-sheet-name">@(Model.Details?.FullName ?? "Your name")</h1>
+            <div class="cv-sheet-meta">@string.Join("  ·  ", metaParts)</div>
+            <partial name="~/Pages/Shared/CvSections/_CvSummary.cshtml" model="summary" />
+            <div class="cv-timeline-rail">
+                <partial name="~/Pages/Shared/CvSections/_CvExperience.cshtml" model="Model.WorkExperiences" />
+                <partial name="~/Pages/Shared/CvSections/_CvEducation.cshtml" model="Model.Educations" />
+                <partial name="~/Pages/Shared/CvSections/_CvVolunteer.cshtml" model="Model.VolunteerWorks" />
+                <partial name="~/Pages/Shared/CvSections/_CvActivities.cshtml" model="Model.Activities" />
+                <partial name="~/Pages/Shared/CvSections/_CvProjects.cshtml" model="Model.Projects" />
+            </div>
+            <partial name="~/Pages/Shared/CvSections/_CvSkills.cshtml" model="Model.Skills" />
+            <partial name="~/Pages/Shared/CvSections/_CvLanguages.cshtml" model="Model.Languages" />
+            <partial name="~/Pages/Shared/CvSections/_CvCertifications.cshtml" model="Model.Certifications" />
+            <partial name="~/Pages/Shared/CvSections/_CvHobbies.cshtml" model="Model.Hobbies" />
+        </div>
+    }
+    else
+    {
+        <div class="cv-sheet cv-sheet--clarity @cvSheetModifiers" id="cvSheet" style="@cvSheetStyle">
+            @if (!string.IsNullOrEmpty(Model.Details?.ProfileImagePath))
+            {
+                <img class="cv-sheet-photo" src="~/@Model.Details.ProfileImagePath" alt="" />
+            }
+            <h1 class="cv-sheet-name">@(Model.Details?.FullName ?? "Your name")</h1>
+            <div class="cv-sheet-meta">@string.Join("  ·  ", metaParts)</div>
+            <partial name="~/Pages/Shared/CvSections/_CvSummary.cshtml" model="summary" />
+            <partial name="~/Pages/Shared/CvSections/_CvExperience.cshtml" model="Model.WorkExperiences" />
+            <partial name="~/Pages/Shared/CvSections/_CvEducation.cshtml" model="Model.Educations" />
+            <partial name="~/Pages/Shared/CvSections/_CvVolunteer.cshtml" model="Model.VolunteerWorks" />
+            <partial name="~/Pages/Shared/CvSections/_CvActivities.cshtml" model="Model.Activities" />
+            <partial name="~/Pages/Shared/CvSections/_CvProjects.cshtml" model="Model.Projects" />
+            <partial name="~/Pages/Shared/CvSections/_CvSkills.cshtml" model="Model.Skills" />
+            <partial name="~/Pages/Shared/CvSections/_CvLanguages.cshtml" model="Model.Languages" />
+            <partial name="~/Pages/Shared/CvSections/_CvCertifications.cshtml" model="Model.Certifications" />
+            <partial name="~/Pages/Shared/CvSections/_CvHobbies.cshtml" model="Model.Hobbies" />
+        </div>
+    }
+
+    </div>
+
+    @* Paper size for the print engine — kept in its own style tag so JS can
+       swap A4/Letter when the user changes the paper control. *@
+    <style id="pageSizeStyle">
+        @@page { size: @(currentPaper == "letter" ? "letter" : "A4"); margin: 0; }
+    </style>
+
+    <style>
+        @@media print {
+            /* Only the CV sheet exists on paper — everything else disappears. */
+            .no-print { display: none !important; }
+            html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+            .cv-sheet-wrap { display: block !important; padding: 0 !important; }
+
+            .cv-sheet {
+                width: 100% !important;
+                max-width: none !important;
+                min-height: 100vh;
+                margin: 0 !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+            }
+
+            /* Keep template colors (accent bands, sidebar tints) in the PDF. */
+            .cv-sheet, .cv-sheet * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            /* Clean pagination: never slice an entry in half, never leave a
+               section heading stranded at the bottom of a page. */
+            .cv-sheet-entry { break-inside: avoid; page-break-inside: avoid; }
+            .cv-sheet-section h2 { break-after: avoid; page-break-after: avoid; }
+            .cv-sheet-photo { break-inside: avoid; }
+        }
+    </style>
+
+    <script>
+        (function () {
+            var sheet = document.getElementById("cvSheet");
+            if (!sheet) return;
+            var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+            var token = tokenInput ? tokenInput.value : "";
+            var currentAccent = @Html.Raw(string.IsNullOrWhiteSpace(currentAccent) ? "null" : $"\"{currentAccent}\"");
+            var currentFontKey = @Html.Raw($"\"{currentFontKey}\"");
+            var currentDensity = @Html.Raw($"\"{currentDensity}\"");
+            var currentFontScale = @Html.Raw($"\"{currentFontScale}\"");
+            var currentShowPhoto = @(showPhoto ? "true" : "false");
+            var currentPaper = @Html.Raw($"\"{currentPaper}\"");
+            var currentMargins = @Html.Raw($"\"{currentMargins}\"");
+
+            function save() {
+                fetch(window.location.pathname + "?handler=UpdateCustomization", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "RequestVerificationToken": token },
+                    body: JSON.stringify({
+                        accentColorHex: currentAccent,
+                        fontPairingKey: currentFontKey,
+                        density: currentDensity,
+                        fontScale: currentFontScale,
+                        showPhoto: currentShowPhoto,
+                        paperSize: currentPaper,
+                        pageMargins: currentMargins
+                    })
+                }).catch(function () { /* saved on next successful change; not worth alarming the user over */ });
+            }
+
+            // Mirror of the server-side tint math — keeps the PDF renderer happy
+            // because it can't evaluate CSS color-mix().
+            function blendWithWhite(hex, amount) {
+                hex = hex.replace("#", "");
+                if (hex.length === 3) hex = hex.split("").map(function (ch) { return ch + ch; }).join("");
+                if (hex.length !== 6) return "#EEEEEE";
+                function mix(chn) { return Math.round(255 - (255 - chn) * amount); }
+                var r = mix(parseInt(hex.substr(0, 2), 16));
+                var g = mix(parseInt(hex.substr(2, 2), 16));
+                var b = mix(parseInt(hex.substr(4, 2), 16));
+                function h(v) { return v.toString(16).padStart(2, "0"); }
+                return "#" + h(r) + h(g) + h(b);
+            }
+
+            function applyAccent(color) {
+                sheet.style.setProperty("--cv-accent", color);
+                sheet.style.setProperty("--cv-accent-soft", blendWithWhite(color, 0.11));
+                sheet.style.setProperty("--cv-accent-border", blendWithWhite(color, 0.24));
+            }
+
+            document.querySelectorAll(".color-swatch").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    var color = btn.getAttribute("data-color");
+                    applyAccent(color);
+                    document.querySelectorAll(".color-swatch").forEach(function (b) { b.classList.remove("active"); });
+                    btn.classList.add("active");
+                    currentAccent = color;
+                    save();
+                });
+            });
+
+            var customColorInput = document.getElementById("customColorInput");
+            if (customColorInput) {
+                customColorInput.addEventListener("input", function () {
+                    var color = customColorInput.value;
+                    applyAccent(color);
+                    document.querySelectorAll(".color-swatch").forEach(function (b) { b.classList.remove("active"); });
+                    currentAccent = color;
+                    save();
+                });
+            }
+
+            document.querySelectorAll(".font-pairing-card").forEach(function (card) {
+                card.addEventListener("click", function () {
+                    var key = card.getAttribute("data-font-key");
+                    var heading = card.getAttribute("data-heading");
+                    var body = card.getAttribute("data-body");
+                    sheet.style.setProperty("--cv-font-heading", "'" + heading + "', sans-serif");
+                    sheet.style.setProperty("--cv-font-body", "'" + body + "', sans-serif");
+                    document.querySelectorAll(".font-pairing-card").forEach(function (c) { c.classList.remove("active"); });
+                    card.classList.add("active");
+                    currentFontKey = key;
+                    save();
+                });
+            });
+
+            function swapSheetClass(prefix, value) {
+                Array.from(sheet.classList).forEach(function (cls) {
+                    if (cls.indexOf(prefix) === 0) sheet.classList.remove(cls);
+                });
+                sheet.classList.add(prefix + value);
+            }
+
+            function wireSegmented(containerId, dataAttr, onPick) {
+                var container = document.getElementById(containerId);
+                if (!container) return;
+                container.querySelectorAll("button").forEach(function (btn) {
+                    btn.addEventListener("click", function () {
+                        container.querySelectorAll("button").forEach(function (b) { b.classList.remove("active"); });
+                        btn.classList.add("active");
+                        onPick(btn.getAttribute(dataAttr));
+                    });
+                });
+            }
+
+            wireSegmented("densityControl", "data-density", function (value) {
+                currentDensity = value;
+                swapSheetClass("cv-density-", value);
+                save();
+            });
+
+            wireSegmented("fontScaleControl", "data-scale", function (value) {
+                currentFontScale = value;
+                swapSheetClass("cv-scale-", value);
+                save();
+            });
+
+            wireSegmented("paperControl", "data-paper", function (value) {
+                currentPaper = value;
+                var pageStyle = document.getElementById("pageSizeStyle");
+                if (pageStyle) pageStyle.textContent = "@@page { size: " + (value === "letter" ? "letter" : "A4") + "; margin: 0; }";
+                save();
+            });
+
+            wireSegmented("marginsControl", "data-margins", function (value) {
+                currentMargins = value;
+                swapSheetClass("cv-margins-", value);
+                save();
+            });
+
+            var photoToggle = document.getElementById("photoToggle");
+            if (photoToggle) {
+                var photoCheckbox = photoToggle.querySelector("input");
+                photoCheckbox.addEventListener("change", function () {
+                    currentShowPhoto = photoCheckbox.checked;
+                    photoToggle.classList.toggle("active", currentShowPhoto);
+                    sheet.classList.toggle("cv-hide-photo", !currentShowPhoto);
+                    save();
+                });
+            }
+
+            var downloadBtn = document.getElementById("downloadBtn");
+            var fileName = @Html.Raw($"\"{safeFileName}\"");
+
+            // Warm & friendly celebration — matches the brand palette, skipped for
+            // people who prefer reduced motion.
+            function celebrate() {
+                if (typeof confetti === "undefined") return;
+                if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+                var colors = ["#E85A42", "#FFD166", "#FF6F59", "#4C9A6A"];
+                confetti({ particleCount: 90, spread: 70, origin: { y: 0.7 }, colors: colors });
+                setTimeout(function () {
+                    confetti({ particleCount: 45, angle: 60, spread: 55, origin: { x: 0 }, colors: colors });
+                    confetti({ particleCount: 45, angle: 120, spread: 55, origin: { x: 1 }, colors: colors });
+                }, 220);
+            }
+
+            // One-click download: the server renders a real, text-based PDF
+            // (QuestPDF) and we save it directly. Confetti fires only after the
+            // file has actually arrived — not on cancelled attempts.
+            function downloadAsPdf() {
+                downloadBtn.disabled = true;
+                var originalLabel = downloadBtn.innerHTML;
+                downloadBtn.innerHTML = "<i class=\"ti ti-loader-2 spin\"></i> Preparing…";
+
+                fetch(window.location.pathname + "?handler=DownloadPdf")
+                    .then(function (response) {
+                        if (!response.ok) throw new Error("PDF generation failed (" + response.status + ")");
+                        return response.blob();
+                    })
+                    .then(function (blob) {
+                        var url = URL.createObjectURL(blob);
+                        var a = document.createElement("a");
+                        a.href = url;
+                        a.download = fileName;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+                        celebrate();
+                    })
+                    .catch(function (err) {
+                        console.error(err);
+                        alert("Sorry — the PDF couldn't be generated just now. Please try again, or use the \"Print instead\" link under the heading.");
+                    })
+                    .finally(function () {
+                        downloadBtn.disabled = false;
+                        downloadBtn.innerHTML = originalLabel;
+                    });
+            }
+
+            if (downloadBtn) {
+                downloadBtn.addEventListener("click", downloadAsPdf);
+            }
+
+            // Fidelity fallback: the browser's own print dialog (also produces
+            // text-based PDFs via "Save as PDF"). No confetti here — we can't
+            // know whether the person saved or cancelled.
+            var printFallback = document.getElementById("printFallbackLink");
+            if (printFallback) {
+                var savedTitle = document.title;
+                printFallback.addEventListener("click", function (e) {
+                    e.preventDefault();
+                    document.title = fileName.replace(/\.pdf$/i, "");
+                    window.print();
+                });
+                window.addEventListener("afterprint", function () {
+                    document.title = savedTitle;
+                });
+            }
+        })();
+    </script>
+</body>
+</html>

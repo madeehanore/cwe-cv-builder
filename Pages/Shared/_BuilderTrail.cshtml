@@ -1,0 +1,63 @@
+@model (int CurrentStep, int CVId)
+@{
+    // (Label, Page) for each of the nine builder steps — every stop on the
+    // trail is a link, so people can hop straight from step 7 back to step 2.
+    var steps = new (string Label, string Page)[]
+    {
+        ("Personal details", "/Builder/PersonalDetails"),
+        ("Education", "/Builder/Education"),
+        ("Work experience", "/Builder/WorkExperience"),
+        ("Volunteer work", "/Builder/VolunteerWork"),
+        ("Extracurricular", "/Builder/ExtracurricularActivity"),
+        ("Projects", "/Builder/Projects"),
+        ("Skills & languages", "/Builder/SkillsLanguages"),
+        ("Certifications & more", "/Builder/CertificationsHobbies"),
+        ("Preview & download", "/Builder/Preview")
+    };
+}
+<div class="builder-trail">
+    @for (int i = 0; i < steps.Length; i++)
+    {
+        var stepNum = i + 1;
+        var state = stepNum < Model.CurrentStep ? "done" : stepNum == Model.CurrentStep ? "active" : "upcoming";
+
+        @if (Model.CVId > 0 && stepNum != Model.CurrentStep)
+        {
+            <a class="builder-trail-item @state" asp-page="@steps[i].Page" asp-route-cvId="@Model.CVId"
+               title="Go to step @stepNum: @steps[i].Label">
+                <span class="builder-trail-dot">
+                    @if (state == "done")
+                    {
+                        <i class="ti ti-check"></i>
+                    }
+                    else
+                    {
+                        @stepNum
+                    }
+                </span>
+                <span class="builder-trail-label">@steps[i].Label</span>
+            </a>
+        }
+        else
+        {
+            <div class="builder-trail-item @state" aria-current="@(state == "active" ? "step" : null)">
+                <span class="builder-trail-dot">
+                    @if (state == "done")
+                    {
+                        <i class="ti ti-check"></i>
+                    }
+                    else
+                    {
+                        @stepNum
+                    }
+                </span>
+                <span class="builder-trail-label">@steps[i].Label</span>
+            </div>
+        }
+
+        @if (i < steps.Length - 1)
+        {
+            <span class="builder-trail-seg @(stepNum < Model.CurrentStep ? "done" : "")"></span>
+        }
+    }
+</div>

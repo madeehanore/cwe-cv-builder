@@ -1,0 +1,121 @@
+@page "{cvId:int}"
+@model CWE.Pages.Builder.ProjectsModel
+@{
+    ViewData["Title"] = "Projects";
+}
+
+<div class="container builder-intro">
+    <div class="eyebrow">Step 6 of 9</div>
+    <h1>Anything you've built or made?</h1>
+    <p>Class assignments, personal projects, hackathons, even something you built just for fun — these show what you can actually do, which matters as much as where you've worked.</p>
+</div>
+
+<partial name="_BuilderTrail" model="@((6, Model.CVId))" />
+
+<div class="container builder-layout">
+    <div class="builder-form">
+        @if (Model.Entries.Count > 0)
+        {
+            <div class="entry-list">
+                @foreach (var entry in Model.Entries)
+                {
+                    <div class="card entry-card">
+                        <div class="entry-card-head">
+                            <div>
+                                <h3>@entry.ProjectTitle</h3>
+                                <div class="entry-card-meta">@entry.TechUsed</div>
+                            </div>
+                            <form method="post" asp-page-handler="Delete">
+                                <input type="hidden" name="entryId" value="@entry.ProjectId" />
+                                <button type="submit" class="btn-icon" aria-label="Remove entry"><i class="ti ti-trash"></i></button>
+                            </form>
+                        </div>
+                        <p>@(entry.DescriptionAIEnhanced ?? entry.DescriptionOriginal)</p>
+                    </div>
+                }
+            </div>
+        }
+
+        <form method="post" asp-page-handler="Add" class="card" id="addEntryForm">
+            <h3 style="margin-bottom: 16px;">Add a project</h3>
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="NewEntry.ProjectTitle">Project name</label>
+                    <input asp-for="NewEntry.ProjectTitle" type="text" placeholder="e.g. Personal Budget Tracker App" />
+                </div>
+                <div class="field">
+                    <label asp-for="NewEntry.TechUsed">Tools or tech used <span class="hint" style="display:inline">(optional)</span></label>
+                    <input asp-for="NewEntry.TechUsed" type="text" placeholder="e.g. Python, Excel, Canva — whatever you used" />
+                </div>
+            </div>
+
+            <div class="field ai-field">
+                <label for="projDescOriginal">What is it, and what did you do?</label>
+                <p class="hint">Explain it like you would to a friend — the AI will make it sound sharp for a recruiter.</p>
+                <textarea asp-for="NewEntry.DescriptionOriginal" id="projDescOriginal" rows="4" placeholder="e.g. Built a simple spreadsheet to track my monthly spending after struggling to save money, with charts to see where it all goes."></textarea>
+
+                <partial name="_StarterPhrases" model='("projDescOriginal", new[] {
+                    "Built a personal project to solve a real problem, learning the tools along the way.",
+                    "Designed and developed the interface, focusing on making it simple to use.",
+                    "Collaborated with classmates on a group assignment, handling my part end to end."
+                })' />
+
+                <button type="button" class="btn btn-secondary ai-enhance-btn" id="enhanceProjBtn" data-target="projDescOriginal" data-context="personal project">
+                    <i class="ti ti-sparkles"></i> Improve my wording
+                </button>
+
+                <div class="ai-result" id="projAiResult" style="display:none;">
+                    <div class="ai-result-label"><i class="ti ti-sparkles"></i> AI suggestion</div>
+                    <p class="ai-result-text" id="projAiText"></p>
+                    <div class="ai-result-actions">
+                        <button type="button" class="btn btn-primary btn-sm" id="acceptProjBtn">Use this instead</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="dismissProjBtn">Keep my original</button>
+                    </div>
+                </div>
+                <input type="hidden" asp-for="NewEntry.DescriptionAIEnhanced" id="projAiEnhancedInput" />
+            </div>
+
+            <div class="field">
+                <label asp-for="NewEntry.ProjectLink">Link <span class="hint" style="display:inline">(optional — GitHub, portfolio, live site)</span></label>
+                <input asp-for="NewEntry.ProjectLink" type="url" placeholder="https://github.com/yourname/project" />
+            </div>
+
+            <button type="submit" class="btn btn-secondary">
+                <i class="ti ti-plus"></i> Add to my CV
+            </button>
+        </form>
+
+        <div class="builder-actions">
+            <a asp-page="/Builder/ExtracurricularActivity" asp-route-cvId="@Model.CVId" class="btn btn-secondary">Back</a>
+            <a asp-page="/Builder/SkillsLanguages" asp-route-cvId="@Model.CVId" class="btn btn-primary">Continue</a>
+        </div>
+    </div>
+
+    <aside class="card cv-live-preview">
+        <div class="preview-label">Live preview</div>
+        <div class="preview-section-title" style="border-top:none;padding-top:0;">Projects</div>
+        @if (Model.Entries.Count == 0)
+        {
+            <p class="hint">Projects you add on the left will show up here.</p>
+        }
+        else
+        {
+            @foreach (var entry in Model.Entries)
+            {
+                <div class="preview-entry">
+                    <strong>@entry.ProjectTitle</strong>
+                    <p>@(entry.DescriptionAIEnhanced ?? entry.DescriptionOriginal)</p>
+                </div>
+            }
+        }
+    
+        @{ var recruiterTip = "Personal and class projects are real experience. Mention what you built, what you used, and one thing that was hard — that's what interviewers ask about."; }
+        <partial name="_RecruiterTip" model="recruiterTip" />
+    </aside>
+</div>
+
+@section Scripts {
+    <script src="~/js/builder.js" asp-append-version="true"></script>
+}

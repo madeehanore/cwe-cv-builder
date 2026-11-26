@@ -1,0 +1,12 @@
+@model (string TargetTextareaId, string[] Examples)
+@* Zety-style starting points, tailored to informal experience. Static on
+   purpose: they work with zero AI setup and never block on a network call. *@
+<div class="starter-block">
+    <div class="starter-label"><i class="ti ti-bulb"></i> Need a starting point? Tap one and edit it:</div>
+    <div class="suggest-chips suggest-chips-lines">
+        @foreach (var example in Model.Examples)
+        {
+            <button type="button" class="suggest-chip suggest-chip-line starter-chip" data-target="@Model.TargetTextareaId">@example</button>
+        }
+    </div>
+</div>

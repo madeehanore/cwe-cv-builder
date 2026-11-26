@@ -1,0 +1,49 @@
+@page "{userId:int}"
+@model CWE.Pages.Admin.UserDetailModel
+@{
+    ViewData["Title"] = $"Admin · {Model.Subject?.FullName}";
+}
+
+<div class="container" style="padding: 48px 24px 80px; max-width: 900px;">
+    <div class="eyebrow admin-eyebrow"><i class="ti ti-shield-lock"></i> Admin</div>
+    <h1 style="margin-bottom:4px;">@Model.Subject?.FullName</h1>
+    <p style="margin-bottom:6px;">@Model.Subject?.Email · joined @Model.Subject?.CreatedDate.ToString("d MMM yyyy")</p>
+    <p><a asp-page="/Admin/Users"><i class="ti ti-arrow-left"></i> Back to all users</a></p>
+
+    @if (Model.CVs.Count == 0)
+    {
+        <div class="empty-state">
+            <h3>No CVs yet</h3>
+            <p>This user has registered but hasn't started a CV.</p>
+        </div>
+    }
+    else
+    {
+        <div class="admin-table-wrap" style="margin-top:24px;">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>CV</th>
+                        <th>Template</th>
+                        <th>Sections filled</th>
+                        <th>Best ATS</th>
+                        <th>Last updated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var cv in Model.CVs)
+                    {
+                        <tr>
+                            <td><strong>@cv.Title</strong></td>
+                            <td>@cv.TemplateName</td>
+                            <td>@cv.SectionCount item@(cv.SectionCount == 1 ? "" : "s")</td>
+                            <td>@(cv.BestAtsScore.HasValue ? $"{cv.BestAtsScore}/100" : "—")</td>
+                            <td>@cv.LastUpdated.ToString("d MMM yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="hint" style="margin-top:14px;">CV contents stay private — this view shows activity, not what the person wrote.</p>
+    }
+</div>

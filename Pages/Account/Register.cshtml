@@ -1,0 +1,55 @@
+@page
+@model CWE.Pages.Account.RegisterModel
+@{
+    ViewData["Title"] = "Create your account";
+}
+
+<div class="auth-wrap">
+    <div class="auth-split">
+        <div class="auth-brand">
+            <i class="ti ti-sparkles auth-brand-spark spark-a" aria-hidden="true"></i>
+            <i class="ti ti-star auth-brand-spark spark-b" aria-hidden="true"></i>
+            <h2>Every experience counts</h2>
+            <p>Your first CV is a few guided steps away — no blank page, no guesswork.</p>
+            <ul class="auth-brand-list">
+                <li><i class="ti ti-list-check"></i> 9 guided steps, zero jargon</li>
+                <li><i class="ti ti-sparkles"></i> AI polishes your wording — you decide</li>
+                <li><i class="ti ti-credit-card-off"></i> Free forever, no watermark</li>
+            </ul>
+        </div>
+
+        <div class="auth-form-side">
+            <h1>Create your account</h1>
+            <p>Free, forever. No credit card, no watermark on your CV.</p>
+
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <form method="post">
+                <div class="field">
+                    <label asp-for="Input.FullName">Full name</label>
+                    <input asp-for="Input.FullName" type="text" autocomplete="name" placeholder="e.g. Aisyah Rahman" />
+                    <span asp-validation-for="Input.FullName"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Input.Email">Email</label>
+                    <input asp-for="Input.Email" type="email" autocomplete="email" placeholder="you@example.com" />
+                    <span asp-validation-for="Input.Email"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Input.Password">Password</label>
+                    <input asp-for="Input.Password" type="password" autocomplete="new-password" placeholder="At least 8 characters" />
+                    <span asp-validation-for="Input.Password"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Input.ConfirmPassword">Confirm password</label>
+                    <input asp-for="Input.ConfirmPassword" type="password" autocomplete="new-password" />
+                    <span asp-validation-for="Input.ConfirmPassword"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Create account</button>
+            </form>
+
+            <p class="auth-foot">Already have an account? <a asp-page="/Account/Login">Log in</a></p>
+        </div>
+    </div>
+</div>

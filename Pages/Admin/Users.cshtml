@@ -1,0 +1,129 @@
+@page
+@model CWE.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Admin · Users";
+}
+
+<div class="container" style="padding: 48px 24px 80px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+        <div>
+            <div class="eyebrow admin-eyebrow"><i class="ti ti-shield-lock"></i> Admin</div>
+            <h1 style="margin-bottom:4px;">Users</h1>
+            <p style="margin:0;">Search, help someone who's locked out, or remove an account. Pending reset requests appear first.</p>
+        </div>
+        <a asp-page="/Admin/Index" class="btn btn-secondary"><i class="ti ti-chart-bar"></i> Dashboard</a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ActionMessage))
+    {
+        <div class="admin-notice">
+            <i class="ti ti-info-circle"></i>
+            <div>
+                @Model.ActionMessage
+                @if (!string.IsNullOrEmpty(Model.GeneratedResetLink))
+                {
+                    <div class="admin-reset-link"><code id="resetLinkText">@Model.GeneratedResetLink</code>
+                        <button type="button" class="btn btn-secondary btn-sm" id="copyResetLink"><i class="ti ti-copy"></i> Copy</button>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <form method="get" class="admin-search">
+        <input type="text" name="Search" value="@Model.Search" placeholder="Search by name or email…" aria-label="Search users" />
+        <button type="submit" class="btn btn-secondary"><i class="ti ti-search"></i> Search</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-page="/Admin/Users" class="btn btn-secondary">Clear</a>
+        }
+    </form>
+
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Joined</th>
+                    <th>CVs</th>
+                    <th>ATS checks</th>
+                    <th>Last activity</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Users.Count == 0)
+                {
+                    <tr><td colspan="6" class="admin-empty">No users match that search.</td></tr>
+                }
+                @foreach (var u in Model.Users)
+                {
+                    <tr class="@(u.ResetRequestedAt.HasValue ? "admin-row-flagged" : "")">
+                        <td>
+                            <div class="admin-user-cell">
+                                <div class="admin-avatar">@(string.IsNullOrEmpty(u.FullName) ? "?" : u.FullName[0..1].ToUpperInvariant())</div>
+                                <div>
+                                    <div class="admin-user-name">
+                                        @u.FullName
+                                        @if (u.Role == "Admin")
+                                        {
+                                            <span class="admin-badge">Admin</span>
+                                        }
+                                        @if (u.ResetRequestedAt.HasValue)
+                                        {
+                                            <span class="admin-badge admin-badge-alert" title="Requested @u.ResetRequestedAt.Value.ToLocalTime().ToString("d MMM, h:mm tt")">
+                                                <i class="ti ti-key"></i> Reset requested
+                                            </span>
+                                        }
+                                    </div>
+                                    <div class="admin-user-email">@u.Email</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>@u.CreatedDate.ToString("d MMM yyyy")</td>
+                        <td>@u.CvCount</td>
+                        <td>@u.AtsCheckCount</td>
+                        <td>@(u.LastActivity?.ToString("d MMM yyyy") ?? "—")</td>
+                        <td>
+                            <div class="admin-actions">
+                                @if (u.Role != "Admin")
+                                {
+                                    <a asp-page="/Admin/UserDetail" asp-route-userId="@u.UserId" class="btn btn-secondary btn-sm" title="See this user's CVs and activity"><i class="ti ti-eye"></i> View</a>
+                                    <form method="post" asp-page-handler="ResetLink" asp-route-Search="@Model.Search" style="margin:0;">
+                                        <input type="hidden" name="userId" value="@u.UserId" />
+                                        <button type="submit" class="btn @(u.ResetRequestedAt.HasValue ? "btn-primary" : "btn-secondary") btn-sm" title="Generate a password reset link to send to this user"><i class="ti ti-key"></i> Reset link</button>
+                                    </form>
+                                    <form method="post" asp-page-handler="DeleteUser" asp-route-Search="@Model.Search" style="margin:0;"
+                                          onsubmit="return confirm('Delete @u.FullName (@u.Email)? This removes their account and every CV they made. This cannot be undone.');">
+                                        <input type="hidden" name="userId" value="@u.UserId" />
+                                        <button type="submit" class="btn btn-sm btn-danger-outline" title="Delete this account and all its data"><i class="ti ti-trash"></i></button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="hint" style="margin:0;">—</span>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var btn = document.getElementById("copyResetLink");
+            if (!btn) return;
+            btn.addEventListener("click", function () {
+                var text = document.getElementById("resetLinkText").textContent;
+                navigator.clipboard.writeText(text).then(function () {
+                    btn.innerHTML = "<i class='ti ti-check'></i> Copied";
+                    setTimeout(function () { btn.innerHTML = "<i class='ti ti-copy'></i> Copy"; }, 1600);
+                });
+            });
+        })();
+    </script>
+}

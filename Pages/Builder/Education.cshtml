@@ -1,0 +1,118 @@
+@page "{cvId:int}"
+@model CWE.Pages.Builder.EducationModel
+@{
+    ViewData["Title"] = "Education";
+}
+
+<div class="container builder-intro">
+    <div class="eyebrow">Step 2 of 9</div>
+    <h1>What have you studied?</h1>
+    <p>Start with your most recent qualification. Still studying? That's fine — mark it as ongoing and add your expected graduation date.</p>
+</div>
+
+<partial name="_BuilderTrail" model="@((2, Model.CVId))" />
+
+<div class="container builder-layout">
+    <div class="builder-form">
+        @if (Model.Entries.Count > 0)
+        {
+            <div class="entry-list">
+                @foreach (var entry in Model.Entries)
+                {
+                    <div class="card entry-card">
+                        <div class="entry-card-head">
+                            <div>
+                                <h3>@entry.Qualification</h3>
+                                <div class="entry-card-meta">@entry.Institution@(string.IsNullOrWhiteSpace(entry.FieldOfStudy) ? "" : $" · {entry.FieldOfStudy}")@(string.IsNullOrWhiteSpace(entry.Grade) ? "" : $" · {entry.Grade}")</div>
+                            </div>
+                            <form method="post" asp-page-handler="Delete">
+                                <input type="hidden" name="entryId" value="@entry.EducationId" />
+                                <button type="submit" class="btn-icon" aria-label="Remove entry"><i class="ti ti-trash"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        <form method="post" asp-page-handler="Add" class="card" id="addEntryForm">
+            <h3 style="margin-bottom: 16px;">Add a qualification</h3>
+            <p class="hint" style="margin-top:-10px;margin-bottom:16px;">This includes school, college, university, diplomas, or bootcamps — anything you've completed or are working towards.</p>
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <div class="field">
+                <label asp-for="NewEntry.Institution">School or institution</label>
+                <input asp-for="NewEntry.Institution" type="text" placeholder="e.g. Asia Pacific University" />
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="NewEntry.Qualification">Qualification</label>
+                    <input asp-for="NewEntry.Qualification" type="text" placeholder="e.g. BSc (Hons) Information Technology" />
+                </div>
+                <div class="field">
+                    <label asp-for="NewEntry.FieldOfStudy">Field of study <span class="hint" style="display:inline">(optional)</span></label>
+                    <input asp-for="NewEntry.FieldOfStudy" type="text" placeholder="e.g. Software Engineering" />
+                </div>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="NewEntry.StartDate">Start date</label>
+                    <input asp-for="NewEntry.StartDate" type="date" />
+                </div>
+                <div class="field">
+                    <label asp-for="NewEntry.EndDate">End date <span class="hint" style="display:inline">(leave blank if ongoing)</span></label>
+                    <input asp-for="NewEntry.EndDate" type="date" />
+                </div>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="NewEntry.Grade">Grade / CGPA <span class="hint" style="display:inline">(optional)</span></label>
+                    <input asp-for="NewEntry.Grade" type="text" placeholder="e.g. CGPA 3.75 / 4.00 or First Class Honours" />
+                    <div class="hint">Only include it if it works in your favour — leaving it out is completely fine.</div>
+                </div>
+            </div>
+
+            <div class="field" style="display:flex;align-items:center;gap:8px;">
+                <input asp-for="NewEntry.IsOngoing" type="checkbox" style="width:auto;" id="isOngoingCheck" />
+                <label for="isOngoingCheck" style="margin:0;">I'm still studying here</label>
+            </div>
+
+            <button type="submit" class="btn btn-secondary">
+                <i class="ti ti-plus"></i> Add to my CV
+            </button>
+        </form>
+
+        <div class="builder-actions">
+            <a asp-page="/Builder/PersonalDetails" asp-route-cvId="@Model.CVId" class="btn btn-secondary">Back</a>
+            <a asp-page="/Builder/WorkExperience" asp-route-cvId="@Model.CVId" class="btn btn-primary">Continue to work experience</a>
+        </div>
+    </div>
+
+    <aside class="card cv-live-preview">
+        <div class="preview-label">Live preview</div>
+        <div class="preview-section-title" style="border-top:none;padding-top:0;">Education</div>
+        @if (Model.Entries.Count == 0)
+        {
+            <p class="hint">Qualifications you add on the left will show up here.</p>
+        }
+        else
+        {
+            @foreach (var entry in Model.Entries)
+            {
+                <div class="preview-entry">
+                    <strong>@entry.Qualification</strong> — @entry.Institution
+                    @if (!string.IsNullOrWhiteSpace(entry.Grade))
+                    {
+                        <p>@entry.Grade</p>
+                    }
+                </div>
+            }
+        }
+    
+        @{ var recruiterTip = "Put your most recent qualification first. Only include your grade if it works in your favour — leaving it off is completely normal."; }
+        <partial name="_RecruiterTip" model="recruiterTip" />
+    </aside>
+</div>

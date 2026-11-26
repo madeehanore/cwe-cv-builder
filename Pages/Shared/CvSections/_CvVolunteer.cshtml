@@ -1,0 +1,24 @@
+@using CWE.Models
+@using CWE.Helpers
+@model List<VolunteerWork>
+@if (Model.Count > 0)
+{
+    <section class="cv-sheet-section">
+        <h2>Volunteer work</h2>
+        @foreach (var entry in Model)
+        {
+            var dates = DateRange.Format(entry.StartDate, entry.EndDate, entry.IsCurrent);
+            <div class="cv-sheet-entry">
+                <div class="cv-sheet-entry-head">
+                    <strong>@entry.RoleTitle</strong>
+                    @if (!string.IsNullOrEmpty(dates))
+                    {
+                        <span class="cv-sheet-entry-dates">@dates</span>
+                    }
+                </div>
+                <div class="cv-sheet-entry-sub">@entry.Organisation</div>
+                <p>@(entry.DescriptionAIEnhanced ?? entry.DescriptionOriginal)</p>
+            </div>
+        }
+    </section>
+}

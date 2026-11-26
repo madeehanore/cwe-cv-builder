@@ -1,0 +1,97 @@
+@page
+@model CWE.Pages.Builder.SelectTemplateModel
+@{
+    ViewData["Title"] = "Choose a template";
+}
+
+<div class="container builder-intro">
+    <div class="eyebrow">Before you start</div>
+    <h1>Pick a starting look</h1>
+    @if (Model.CvId.HasValue)
+    {
+        <p>Your content stays the same — this just changes how it's laid out.</p>
+    }
+    else
+    {
+        <p>You can switch templates any time before you download — nothing here is final.</p>
+    }
+</div>
+
+<div class="container template-grid">
+    @foreach (var template in Model.Templates)
+    {
+        <form method="post">
+            <input type="hidden" name="templateId" value="@template.TemplateId" />
+            @if (Model.CvId.HasValue)
+            {
+                <input type="hidden" name="CvId" value="@Model.CvId" />
+            }
+            <button type="submit" class="template-card template-card-@template.LayoutKey">
+                @* Each mock mirrors its template's real structure, so picking a
+                   layout is a real preview rather than a guess. *@
+                @switch (template.LayoutKey)
+                {
+                    case "horizon":
+                        <div class="template-mock template-mock--horizon">
+                            <div class="tm-side">
+                                <div class="tm-dot"></div>
+                                <div class="template-mock-line w80 tm-line-light"></div>
+                                <div class="template-mock-line w60 tm-line-light"></div>
+                            </div>
+                            <div class="tm-main">
+                                <div class="template-mock-header"></div>
+                                <div class="template-mock-line w90"></div>
+                                <div class="template-mock-line w70"></div>
+                                <div class="template-mock-line w80"></div>
+                            </div>
+                        </div>
+                        break;
+                    case "foundation":
+                        <div class="template-mock template-mock--foundation">
+                            <div class="tm-banner"><div class="tm-dot"></div><div class="template-mock-header"></div></div>
+                            <div class="template-mock-line w80"></div>
+                            <div class="template-mock-line w60"></div>
+                            <div class="template-mock-line w90"></div>
+                            <div class="template-mock-line w70"></div>
+                        </div>
+                        break;
+                    case "momentum":
+                        <div class="template-mock template-mock--momentum">
+                            <div class="tm-band"></div>
+                            <div class="template-mock-line w85"></div>
+                            <div class="template-mock-line w65"></div>
+                            <div class="template-mock-line w90"></div>
+                            <div class="template-mock-line w75"></div>
+                        </div>
+                        break;
+                    case "timeline":
+                        <div class="template-mock template-mock--timeline">
+                            <div class="tm-rail"></div>
+                            <div class="tm-railside">
+                                <div class="template-mock-header"></div>
+                                <div class="template-mock-line w80"></div>
+                                <div class="template-mock-line w60"></div>
+                                <div class="template-mock-line w85"></div>
+                                <div class="template-mock-line w70"></div>
+                            </div>
+                        </div>
+                        break;
+                    default:
+                        <div class="template-mock">
+                            <div class="template-mock-header"></div>
+                            <div class="template-mock-line w80"></div>
+                            <div class="template-mock-line w60"></div>
+                            <div class="template-mock-block"></div>
+                            <div class="template-mock-line w90"></div>
+                            <div class="template-mock-line w70"></div>
+                        </div>
+                        break;
+                }
+                <div class="template-card-body">
+                    <h3>@template.TemplateName</h3>
+                    <p>@template.Description</p>
+                </div>
+            </button>
+        </form>
+    }
+</div>

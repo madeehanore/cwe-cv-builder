@@ -1,0 +1,171 @@
+@page
+@model CWE.Pages.Dashboard.IndexModel
+@{
+    ViewData["Title"] = "My CVs";
+}
+
+<div class="container" style="padding: 48px 24px 80px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+        <div>
+            <h1 style="margin-bottom:4px;">Hi, @Model.FirstName.</h1>
+            <p style="margin:0;">@(Model.CVs.Count == 0 ? "Let's build your first CV." : $"You have {Model.CVs.Count} CV{(Model.CVs.Count == 1 ? "" : "s")} saved.")</p>
+        </div>
+        <a asp-page="/Builder/SelectTemplate" class="btn btn-primary">+ New CV</a>
+    </div>
+
+    @if (Model.CVs.Count > 0)
+    {
+        <div class="stats-strip">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="ti ti-files"></i></div>
+                <div>
+                    <div class="stat-value">@Model.CVs.Count</div>
+                    <div class="stat-label">CV@(Model.CVs.Count == 1 ? "" : "s") created</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i class="ti ti-target-arrow"></i></div>
+                <div>
+                    <div class="stat-value">@(Model.BestAtsScore.HasValue ? $"{Model.BestAtsScore}/100" : "—")</div>
+                    <div class="stat-label">Best ATS score</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i class="ti ti-progress-check"></i></div>
+                <div>
+                    <div class="stat-value">@(Model.Completeness.Count > 0 ? $"{(int)Model.Completeness.Values.Average()}%" : "—")</div>
+                    <div class="stat-label">Average completeness</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i class="ti ti-clock-heart"></i></div>
+                <div>
+                    <div class="stat-value">@(Model.LastActivity?.ToLocalTime().ToString("d MMM") ?? "—")</div>
+                    <div class="stat-label">Last activity</div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (Model.CVs.Count == 0)
+    {
+        <div class="empty-state">
+            <h3>No CVs yet</h3>
+            <p>Your first CV is a few guided steps away — no blank page, no guesswork.</p>
+            <a asp-page="/Builder/SelectTemplate" class="btn btn-primary">Start my first CV</a>
+        </div>
+    }
+    else
+    {
+        <div class="dashboard-grid">
+            @foreach (var cv in Model.CVs)
+            {
+                var pct = Model.Completeness.TryGetValue(cv.CVId, out var p) ? p : 0;
+                var layoutKey = cv.Template?.LayoutKey ?? "clarity";
+                // SVG ring: r=18, circumference ≈ 113.1
+                var dashOffset = 113.1 - (113.1 * pct / 100.0);
+
+                <div class="cv-card">
+                    <div class="cv-card-thumb thumb-@layoutKey">
+                        <i class="ti ti-file-text"></i>
+
+                        <details class="cv-card-menu">
+                            <summary title="More options"><i class="ti ti-dots"></i></summary>
+                            <div class="cv-card-menu-pop">
+                                <button type="button" class="rename-trigger" data-cv-id="@cv.CVId" data-cv-title="@cv.CVTitle">
+                                    <i class="ti ti-pencil"></i> Rename
+                                </button>
+                                <form method="post" asp-page-handler="Duplicate" style="margin:0;">
+                                    <input type="hidden" name="cvId" value="@cv.CVId" />
+                                    <button type="submit"><i class="ti ti-copy"></i> Duplicate</button>
+                                </form>
+                                <form method="post" asp-page-handler="Delete" style="margin:0;"
+                                      onsubmit="return confirm('Delete this CV? This removes all its sections and cannot be undone.');">
+                                    <input type="hidden" name="cvId" value="@cv.CVId" />
+                                    <button type="submit" class="menu-danger"><i class="ti ti-trash"></i> Delete</button>
+                                </form>
+                            </div>
+                        </details>
+
+                        <div class="completeness-ring" title="@pct% complete">
+                            <svg width="44" height="44" viewBox="0 0 44 44">
+                                <circle class="ring-bg" cx="22" cy="22" r="18"></circle>
+                                <circle class="ring-fill" cx="22" cy="22" r="18"
+                                        stroke-dasharray="113.1"
+                                        stroke-dashoffset="@dashOffset.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)"></circle>
+                            </svg>
+                            <span class="ring-label">@pct%</span>
+                        </div>
+                    </div>
+                    <div class="cv-card-body">
+                        <h3>@cv.CVTitle</h3>
+                        <div class="cv-card-meta">@(cv.Template?.TemplateName ?? "Clarity") · Updated @cv.LastUpdated.ToString("d MMM yyyy")</div>
+                        <div class="cv-card-actions">
+                            <a asp-page="/Builder/PersonalDetails" asp-route-cvId="@cv.CVId" class="btn btn-secondary">Edit</a>
+                            <a asp-page="/Builder/AtsChecker" asp-route-cvId="@cv.CVId" class="btn btn-secondary">Judge</a>
+                            <a asp-page="/Builder/Preview" asp-route-cvId="@cv.CVId" class="btn btn-primary">Download</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- Rename dialog -->
+<div class="modal-backdrop-cwe" id="renameModal">
+    <div class="modal-card">
+        <h3>Rename CV</h3>
+        <form method="post" asp-page-handler="Rename">
+            <input type="hidden" name="cvId" id="renameCvId" />
+            <div class="field" style="margin-bottom:0;">
+                <label for="renameTitle">New title</label>
+                <input type="text" name="newTitle" id="renameTitle" maxlength="150" required />
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" id="renameCancel">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var modal = document.getElementById("renameModal");
+            var cvIdInput = document.getElementById("renameCvId");
+            var titleInput = document.getElementById("renameTitle");
+
+            document.querySelectorAll(".rename-trigger").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    cvIdInput.value = btn.getAttribute("data-cv-id");
+                    titleInput.value = btn.getAttribute("data-cv-title");
+                    modal.classList.add("open");
+                    // Close the little card menu behind it
+                    btn.closest("details") && btn.closest("details").removeAttribute("open");
+                    setTimeout(function () { titleInput.focus(); titleInput.select(); }, 50);
+                });
+            });
+
+            document.getElementById("renameCancel").addEventListener("click", function () {
+                modal.classList.remove("open");
+            });
+
+            modal.addEventListener("click", function (e) {
+                if (e.target === modal) modal.classList.remove("open");
+            });
+
+            document.addEventListener("keydown", function (e) {
+                if (e.key === "Escape") modal.classList.remove("open");
+            });
+
+            // Close any open card menu when clicking elsewhere
+            document.addEventListener("click", function (e) {
+                document.querySelectorAll(".cv-card-menu[open]").forEach(function (menu) {
+                    if (!menu.contains(e.target)) menu.removeAttribute("open");
+                });
+            });
+        })();
+    </script>
+}

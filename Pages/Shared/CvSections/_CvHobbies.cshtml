@@ -1,0 +1,9 @@
+@using CWE.Models
+@model List<Hobby>
+@if (Model.Count > 0)
+{
+    <section class="cv-sheet-section">
+        <h2>Hobbies & interests</h2>
+        <p>@string.Join("  ·  ", Model.Select(h => h.HobbyName))</p>
+    </section>
+}

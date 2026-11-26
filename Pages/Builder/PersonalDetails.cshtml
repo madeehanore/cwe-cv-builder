@@ -1,0 +1,156 @@
+@page "{cvId:int}"
+@model CWE.Pages.Builder.PersonalDetailsModel
+@{
+    ViewData["Title"] = "Personal details";
+}
+
+<div class="container builder-intro">
+    <div class="eyebrow">Step 1 of 9</div>
+    <h1>Tell us about you</h1>
+    <p>This becomes the top of your CV. A photo is optional — some industries expect one, most don't.</p>
+</div>
+
+<partial name="_BuilderTrail" model="@((1, Model.CVId))" />
+
+<div class="container builder-layout">
+    <form method="post" enctype="multipart/form-data" class="card builder-form">
+        <input type="hidden" asp-for="CVId" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <div class="photo-upload-row">
+            <div class="photo-preview" id="photoPreview">
+                @if (!string.IsNullOrEmpty(Model.Input.ExistingPhotoPath))
+                {
+                    <img src="~/@Model.Input.ExistingPhotoPath" alt="Your profile photo" id="photoPreviewImg" />
+                }
+                else
+                {
+                    <i class="ti ti-user" id="photoPreviewIcon"></i>
+                    <img src="" alt="" id="photoPreviewImg" style="display:none" />
+                }
+            </div>
+            <div>
+                <label class="btn btn-secondary" for="photoFile" style="cursor:pointer;">
+                    <i class="ti ti-camera"></i> @(string.IsNullOrEmpty(Model.Input.ExistingPhotoPath) ? "Add a photo" : "Change photo")
+                </label>
+                <input type="file" id="photoFile" name="PhotoFile" accept="image/png, image/jpeg" style="display:none" />
+                <p class="hint" style="margin-top:8px;">JPG or PNG, optional, shown at the top of your CV.</p>
+            </div>
+        </div>
+
+        <div class="field">
+            <label asp-for="Input.FullName">Full name</label>
+            <input asp-for="Input.FullName" type="text" placeholder="e.g. Aisyah Rahman" />
+            <span asp-validation-for="Input.FullName"></span>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="Input.PhoneNumber">Phone</label>
+                <input asp-for="Input.PhoneNumber" type="tel" placeholder="+60 12-345 6789" />
+            </div>
+            <div class="field">
+                <label asp-for="Input.EmailAddress">Email</label>
+                <input asp-for="Input.EmailAddress" type="email" placeholder="you@example.com" />
+            </div>
+        </div>
+
+        <div class="field">
+            <label asp-for="Input.Location">Location</label>
+            <input asp-for="Input.Location" type="text" placeholder="e.g. Kuala Lumpur, Malaysia" />
+        </div>
+
+        <div class="field">
+            <label asp-for="Input.LinkedInUrl">LinkedIn <span class="hint" style="display:inline">(optional)</span></label>
+            @* type="text", not "url": people paste "linkedin.com/in/name" (no scheme),
+               and the browser's url validation would silently block the whole form. *@
+            <input asp-for="Input.LinkedInUrl" type="text" placeholder="linkedin.com/in/yourname" />
+        </div>
+
+        <div class="field ai-field">
+            <label for="summaryOriginal">Professional summary</label>
+            <p class="hint">A couple of sentences on who you are and what you're looking for. Write it naturally — you'll get a chance to polish it next.</p>
+            <textarea asp-for="Input.SummaryOriginal" id="summaryOriginal" rows="4" placeholder="e.g. I'm a final-year IT student who's built a few personal projects and really wants to get into web development, even though I don't have a formal job yet."></textarea>
+
+            <div class="ai-btn-row">
+                <button type="button" class="btn btn-secondary ai-enhance-btn" id="enhanceSummaryBtn" data-target="summaryOriginal" data-context="professional summary">
+                    <i class="ti ti-sparkles"></i> Improve my wording
+                </button>
+                <button type="button" class="btn btn-secondary" id="generateSummaryBtn" title="Drafts a summary from the education, experience, and skills you've already added to this CV">
+                    <i class="ti ti-wand"></i> Write it for me
+                </button>
+            </div>
+
+            <div class="ai-result" id="summaryAiResult" style="display:none;">
+                <div class="ai-result-label"><i class="ti ti-sparkles"></i> AI suggestion</div>
+                <p class="ai-result-text" id="summaryAiText"></p>
+                <div class="ai-result-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="acceptSummaryBtn">Use this instead</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="dismissSummaryBtn">Keep my original</button>
+                </div>
+            </div>
+            <input type="hidden" asp-for="Input.SummaryAIEnhanced" id="summaryAiEnhancedInput" />
+        </div>
+
+        <div class="builder-actions">
+            <a asp-page="/Dashboard/Index" class="btn btn-secondary">Save and exit</a>
+            <button type="submit" class="btn btn-primary">Continue to work experience</button>
+        </div>
+    </form>
+
+    <aside class="card cv-live-preview">
+        <div class="preview-label">Live preview</div>
+        <div class="preview-photo" id="previewPhotoWrap" style="display:none;">
+            <img id="previewPhoto" src="" alt="" />
+        </div>
+        <div class="preview-name" id="previewName">Your name</div>
+        <div class="preview-meta" id="previewMeta">Phone · Email · Location</div>
+        <p class="preview-summary" id="previewSummary">Your professional summary will appear here as you type.</p>
+    
+        @{ var recruiterTip = "Keep your email professional — firstname.lastname beats gamer tags every time. And your summary doesn't need to be perfect yet; you can polish it any time."; }
+        <partial name="_RecruiterTip" model="recruiterTip" />
+    </aside>
+</div>
+
+@section Scripts {
+    <script src="~/js/builder.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var genBtn = document.getElementById("generateSummaryBtn");
+            if (!genBtn) return;
+
+            genBtn.addEventListener("click", async function () {
+                var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                var resultBox = document.getElementById("summaryAiResult");
+                var resultText = document.getElementById("summaryAiText");
+                var originalLabel = genBtn.innerHTML;
+
+                genBtn.disabled = true;
+                genBtn.innerHTML = "<i class=\"ti ti-loader-2 spin\"></i> Writing…";
+                resultBox.classList.remove("ai-result-error");
+
+                try {
+                    var response = await fetch(window.location.pathname + "?handler=GenerateSummary", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "RequestVerificationToken": tokenInput ? tokenInput.value : ""
+                        },
+                        body: JSON.stringify({})
+                    });
+                    var data = await response.json();
+                    if (!response.ok) throw new Error(data.error || "Something went wrong.");
+                    resultText.textContent = data.enhancedText;
+                    resultBox.style.display = "block";
+                } catch (err) {
+                    resultText.textContent = err.message;
+                    resultBox.style.display = "block";
+                    resultBox.classList.add("ai-result-error");
+                } finally {
+                    genBtn.disabled = false;
+                    genBtn.innerHTML = originalLabel;
+                }
+            });
+        })();
+    </script>
+}

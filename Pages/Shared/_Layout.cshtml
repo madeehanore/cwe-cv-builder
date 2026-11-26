@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — CWE</title>
+    <meta name="description" content="CWE is a free guided CV builder for first-time job seekers, students, and career switchers. Turn volunteering, class projects, and informal experience into a professional, employment-ready CV — with AI-polished wording and a built-in ATS check." />
+    <meta property="og:title" content="CWE — Every experience counts" />
+    <meta property="og:description" content="Build a professional CV from your real experience — guided steps, AI wording help, ATS scoring, free forever." />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#E85A42" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+    <script>
+        // Applied before first paint to avoid a flash of the wrong theme
+        (function () {
+            var t = localStorage.getItem("cwe-theme");
+            if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", t);
+        })();
+    </script>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="site-nav">
+            <a asp-page="/Index" class="wordmark">cw<span>e</span></a>
+            <div class="nav-links">
+                @if (User.IsInRole("Admin"))
+                {
+                    @* Admins run the site — they don't build CVs, so they get their own nav. *@
+                    <a asp-page="/Admin/Index" class="nav-admin-link"><i class="ti ti-chart-bar"></i> Dashboard</a>
+                    <a asp-page="/Admin/Users">Users</a>
+                    <a asp-page="/Admin/Feedback">Feedback</a>
+                    <a asp-page="/Account/Logout">Log out</a>
+                }
+                else if (User.Identity != null && User.Identity.IsAuthenticated)
+                {
+                    <a asp-page="/CheckCv">Check my CV</a>
+                    <a asp-page="/Dashboard/Index">My CVs</a>
+                    <a asp-page="/Feedback">Feedback</a>
+                    <a asp-page="/Account/EditProfile">Account</a>
+                    <a asp-page="/Account/Logout">Log out</a>
+                }
+                else
+                {
+                    <a asp-page="/CheckCv">Check my CV</a>
+                    <a asp-page="/Account/Login">Log in</a>
+                    <a asp-page="/Account/Register" class="btn btn-primary">Get started free</a>
+                }
+                <button id="themeToggle" class="theme-toggle" aria-label="Toggle dark mode">
+                    <i class="ti ti-moon"></i>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer-v2">
+        <div class="site-footer-inner">
+            <div class="site-footer-brand">
+                <span class="wordmark">cw<span style="color:var(--coral)">e</span></span>
+                <p>A guided CV builder for first-time job seekers — because every experience counts, even the ones that don't feel like "work".</p>
+            </div>
+            <div class="site-footer-links">
+                <a asp-page="/Index">Home</a>
+                <a asp-page="/CheckCv">Check my CV</a>
+                @if (User.Identity != null && User.Identity.IsAuthenticated)
+                {
+                    <a asp-page="/Dashboard/Index">My CVs</a>
+                }
+                else
+                {
+                    <a asp-page="/Account/Register">Get started</a>
+                }
+            </div>
+        </div>
+        <div class="site-footer-base">CWE — every experience counts. A Final Year Project, Asia Pacific University.</div>
+    </footer>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

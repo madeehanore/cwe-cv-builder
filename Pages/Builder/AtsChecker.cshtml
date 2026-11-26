@@ -1,0 +1,159 @@
+@page "{cvId:int}"
+@model CWE.Pages.Builder.AtsCheckerModel
+@{
+    ViewData["Title"] = "Judge my CV";
+}
+
+<div class="container builder-intro">
+    <div class="eyebrow">ATS check</div>
+    <h1>How does your CV score?</h1>
+    <p>This checks how well your CV would survive an Applicant Tracking System — the software many companies use to filter CVs before a human ever sees them.</p>
+</div>
+
+<div class="container" style="max-width: 720px; padding: 0 24px 80px;">
+
+    @if (Model.LatestReport is null)
+    {
+        <div class="card" style="text-align:center;">
+            <h3>You haven't checked this CV yet</h3>
+            <p>Takes a few seconds. We'll look at your wording, structure, and template for anything that might trip up an ATS.</p>
+            <form method="post" asp-page-handler="RunCheck">
+                <button type="submit" class="btn btn-primary" id="runCheckBtn"><i class="ti ti-sparkles"></i> Check my CV</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <div class="card ats-result-card">
+            <div class="ats-gauge" id="atsGauge" style="--score: 0; --gauge-color: @Model.GaugeColor;" data-score="@Model.LatestReport.Score">
+                <div class="ats-gauge-inner">
+                    <span class="ats-gauge-number" id="atsGaugeNumber">0</span>
+                    <span class="ats-gauge-label">/ 100</span>
+                </div>
+            </div>
+            <div class="ats-result-meta">
+                <div class="ats-result-headline">@Model.ScoreHeadline</div>
+                <div class="hint">Last checked @Model.LatestReport.CheckedDate.ToString("d MMM yyyy, h:mm tt")</div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+            <h3 style="margin-bottom:14px;">How to improve</h3>
+            <ul class="ats-suggestions">
+                @foreach (var suggestion in Model.Suggestions)
+                {
+                    <li><i class="ti ti-arrow-right"></i> @suggestion</li>
+                }
+            </ul>
+        </div>
+
+        <form method="post" asp-page-handler="RunCheck" style="margin-top:20px;">
+            <button type="submit" class="btn btn-secondary" id="runCheckBtn"><i class="ti ti-refresh"></i> Re-check after edits</button>
+        </form>
+
+        @if (Model.PastReports.Count > 1)
+        {
+            var chronological = Model.PastReports.OrderBy(r => r.CheckedDate).ToList();
+            var chartW = 640.0; var chartH = 160.0; var padX = 24.0; var padY = 18.0;
+            var n = chronological.Count;
+            var points = new List<(double X, double Y, int Score)>();
+            for (int i = 0; i < n; i++)
+            {
+                var x = n == 1 ? chartW / 2 : padX + i * (chartW - 2 * padX) / (n - 1);
+                var y = padY + (100 - chronological[i].Score) * (chartH - 2 * padY) / 100.0;
+                points.Add((x, y, chronological[i].Score));
+            }
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var linePath = string.Join(" ", points.Select((pt, i) => $"{(i == 0 ? "M" : "L")}{pt.X.ToString("0.0", inv)},{pt.Y.ToString("0.0", inv)}"));
+            var areaPath = linePath + $" L{points[^1].X.ToString("0.0", inv)},{(chartH - padY).ToString("0.0", inv)} L{points[0].X.ToString("0.0", inv)},{(chartH - padY).ToString("0.0", inv)} Z";
+
+            <div class="card" style="margin-top:20px;">
+                <h3 style="margin-bottom:4px;">Your progress</h3>
+                <p class="hint" style="margin-bottom:0;">Each dot is one check — watch the line climb as you improve your CV.</p>
+                <div class="ats-chart-wrap">
+                    <svg viewBox="0 0 @chartW @chartH" role="img" aria-label="ATS score history chart">
+                        <line class="ats-chart-grid" x1="@padX" y1="@padY" x2="@(chartW - padX)" y2="@padY"></line>
+                        <line class="ats-chart-grid" x1="@padX" y1="@(chartH - padY)" x2="@(chartW - padX)" y2="@(chartH - padY)"></line>
+                        <text class="ats-chart-label" x="4" y="@(padY + 4)">100</text>
+                        <text class="ats-chart-label" x="12" y="@(chartH - padY + 4)">0</text>
+                        <path class="ats-chart-area" d="@areaPath"></path>
+                        <path class="ats-chart-line" d="@linePath"></path>
+                        @foreach (var pt in points)
+                        {
+                            <circle class="ats-chart-dot" cx="@pt.X.ToString("0.0", inv)" cy="@pt.Y.ToString("0.0", inv)" r="4">
+                                <title>@pt.Score / 100</title>
+                            </circle>
+                        }
+                    </svg>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:20px;">
+                <h3 style="margin-bottom:14px;">Your history</h3>
+                <div class="ats-history">
+                    @foreach (var past in Model.PastReports)
+                    {
+                        <div class="ats-history-row">
+                            <span class="ats-history-score">@past.Score</span>
+                            <span class="hint">@past.CheckedDate.ToString("d MMM yyyy, h:mm tt")</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    }
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="ai-result ai-result-error" style="margin-top:20px;">
+            <p class="ai-result-text" style="margin:0;">@Model.ErrorMessage</p>
+        </div>
+    }
+
+    <div class="builder-actions" style="margin-top:24px;">
+        <a asp-page="/Builder/Preview" asp-route-cvId="@Model.CVId" class="btn btn-secondary">Back to my CV</a>
+        <a asp-page="/Dashboard/Index" class="btn btn-secondary">My CVs</a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            // Animated gauge: counts up from 0 to the real score and fills the ring.
+            var gauge = document.getElementById("atsGauge");
+            if (gauge) {
+                var target = parseInt(gauge.getAttribute("data-score"), 10) || 0;
+                var numberEl = document.getElementById("atsGaugeNumber");
+                var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+                if (reduced) {
+                    gauge.style.setProperty("--score", target);
+                    numberEl.textContent = target;
+                } else {
+                    var duration = 900;
+                    var start = null;
+                    function step(ts) {
+                        if (!start) start = ts;
+                        var progress = Math.min((ts - start) / duration, 1);
+                        // ease-out cubic
+                        var eased = 1 - Math.pow(1 - progress, 3);
+                        var value = Math.round(target * eased);
+                        gauge.style.setProperty("--score", value);
+                        numberEl.textContent = value;
+                        if (progress < 1) requestAnimationFrame(step);
+                    }
+                    requestAnimationFrame(step);
+                }
+            }
+
+            // Loading state on the check button so a slow AI call doesn't feel broken.
+            var checkBtn = document.getElementById("runCheckBtn");
+            if (checkBtn) {
+                checkBtn.closest("form").addEventListener("submit", function () {
+                    checkBtn.disabled = true;
+                    checkBtn.innerHTML = "<i class=\"ti ti-loader-2 spin\"></i> Checking\u2026";
+                });
+            }
+        })();
+    </script>
+}

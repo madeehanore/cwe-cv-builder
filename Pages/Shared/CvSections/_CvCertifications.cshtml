@@ -1,0 +1,26 @@
+@using CWE.Models
+@using CWE.Helpers
+@model List<Certification>
+@if (Model.Count > 0)
+{
+    <section class="cv-sheet-section">
+        <h2>Certifications</h2>
+        @foreach (var cert in Model)
+        {
+            var issued = DateRange.FormatSingle(cert.IssueDate);
+            <div class="cv-sheet-entry cv-sheet-entry-cert">
+                <div class="cv-sheet-entry-head">
+                    <strong>@cert.CertificateName</strong>
+                    @if (!string.IsNullOrEmpty(issued))
+                    {
+                        <span class="cv-sheet-entry-dates">@issued</span>
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(cert.IssuingOrganisation))
+                {
+                    <div class="cv-sheet-entry-sub">@cert.IssuingOrganisation</div>
+                }
+            </div>
+        }
+    </section>
+}

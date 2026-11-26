@@ -1,0 +1,201 @@
+@page "{cvId:int}"
+@model CWE.Pages.Builder.WorkExperienceModel
+@{
+    ViewData["Title"] = "Work experience";
+}
+
+<div class="container builder-intro">
+    <div class="eyebrow">Step 3 of 9</div>
+    <h1>What have you done?</h1>
+    <p>Include anything relevant — a part-time job, helping at a family business, freelance work. If it doesn't feel like a "real job," add it anyway; that's exactly what the AI helps you frame.</p>
+</div>
+
+<partial name="_BuilderTrail" model="@((3, Model.CVId))" />
+
+<div class="container builder-layout">
+    <div class="builder-form">
+        @if (Model.Entries.Count > 0)
+        {
+            <div class="entry-list">
+                @foreach (var entry in Model.Entries)
+                {
+                    <div class="card entry-card">
+                        <div class="entry-card-head">
+                            <div>
+                                <h3>@entry.JobTitle</h3>
+                                <div class="entry-card-meta">@entry.Employer@{
+                                    var range = CWE.Helpers.DateRange.Format(entry.StartDate, entry.EndDate, entry.IsCurrent);
+                                }@(string.IsNullOrEmpty(range) ? "" : $" · {range}")</div>
+                            </div>
+                            <form method="post" asp-page-handler="Delete">
+                                <input type="hidden" name="entryId" value="@entry.WorkExperienceId" />
+                                <button type="submit" class="btn-icon" aria-label="Remove entry"><i class="ti ti-trash"></i></button>
+                            </form>
+                        </div>
+                        <p>@(entry.DescriptionAIEnhanced ?? entry.DescriptionOriginal)</p>
+                    </div>
+                }
+            </div>
+        }
+
+        <form method="post" asp-page-handler="Add" class="card" id="addEntryForm">
+            <h3 style="margin-bottom: 16px;">Add an experience</h3>
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="NewEntry.JobTitle">Role / title</label>
+                    <input asp-for="NewEntry.JobTitle" type="text" placeholder="e.g. Shop Assistant" />
+                </div>
+                <div class="field">
+                    <label asp-for="NewEntry.Employer">Where</label>
+                    <input asp-for="NewEntry.Employer" type="text" placeholder="e.g. Family tailoring shop" />
+                </div>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="NewEntry.StartDate">Start date <span class="hint" style="display:inline">(optional)</span></label>
+                    <input asp-for="NewEntry.StartDate" type="date" />
+                </div>
+                <div class="field">
+                    <label asp-for="NewEntry.EndDate">End date <span class="hint" style="display:inline">(leave blank if current)</span></label>
+                    <input asp-for="NewEntry.EndDate" type="date" />
+                </div>
+            </div>
+
+            <div class="field" style="display:flex;align-items:center;gap:8px;">
+                <input asp-for="NewEntry.IsCurrent" type="checkbox" style="width:auto;" id="isCurrentCheck" />
+                <label for="isCurrentCheck" style="margin:0;">I still do this</label>
+            </div>
+
+            <div class="field ai-field">
+                <label for="workDescOriginal">What did you actually do?</label>
+                <p class="hint">Write it however feels natural — casual is fine.</p>
+                <textarea asp-for="NewEntry.DescriptionOriginal" id="workDescOriginal" rows="4" placeholder="e.g. I used to help my aunty at her tailoring shop after school, taking measurements and helping with customers."></textarea>
+
+                <div class="ai-btn-row">
+                    <button type="button" class="btn btn-secondary ai-enhance-btn" id="enhanceWorkBtn" data-target="workDescOriginal" data-context="work experience">
+                        <i class="ti ti-sparkles"></i> Improve my wording
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="workIdeasBtn" title="Suggests example lines for the role you typed above — edit them to match what you really did">
+                        <i class="ti ti-bulb"></i> Give me ideas
+                    </button>
+                </div>
+                <div class="suggest-chips suggest-chips-lines" id="workIdeaChips" style="display:none;"></div>
+                <p class="ai-suggest-error" id="workIdeasError" style="display:none;"></p>
+
+                <partial name="_StarterPhrases" model='("workDescOriginal", new[] {
+                    "Served customers daily, handling questions, payments, and returns politely.",
+                    "Managed stock arrangement and kept the shop floor organised and presentable.",
+                    "Helped train new part-timers on daily routines and customer service basics."
+                })' />
+
+                <div class="ai-result" id="workAiResult" style="display:none;">
+                    <div class="ai-result-label"><i class="ti ti-sparkles"></i> AI suggestion</div>
+                    <p class="ai-result-text" id="workAiText"></p>
+                    <div class="ai-result-actions">
+                        <button type="button" class="btn btn-primary btn-sm" id="acceptWorkBtn">Use this instead</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="dismissWorkBtn">Keep my original</button>
+                    </div>
+                </div>
+                <input type="hidden" asp-for="NewEntry.DescriptionAIEnhanced" id="workAiEnhancedInput" />
+            </div>
+
+            <button type="submit" class="btn btn-secondary">
+                <i class="ti ti-plus"></i> Add to my CV
+            </button>
+        </form>
+
+        <div class="builder-actions">
+            <a asp-page="/Builder/Education" asp-route-cvId="@Model.CVId" class="btn btn-secondary">Back</a>
+            <a asp-page="/Builder/VolunteerWork" asp-route-cvId="@Model.CVId" class="btn btn-primary">Continue to volunteer work</a>
+        </div>
+    </div>
+
+    <aside class="card cv-live-preview">
+        <div class="preview-label">Live preview</div>
+        <div class="preview-name">@Model.PersonalDetailsName</div>
+        <p class="preview-summary" style="margin-bottom:16px;">@(Model.PersonalDetailsSummary ?? "Your professional summary.")</p>
+        <div class="preview-section-title">Experience</div>
+        @if (Model.Entries.Count == 0)
+        {
+            <p class="hint">Entries you add on the left will show up here.</p>
+        }
+        else
+        {
+            @foreach (var entry in Model.Entries)
+            {
+                <div class="preview-entry">
+                    <strong>@entry.JobTitle</strong> — @entry.Employer
+                    <p>@(entry.DescriptionAIEnhanced ?? entry.DescriptionOriginal)</p>
+                </div>
+            }
+        }
+    
+        @{ var recruiterTip = "Informal work absolutely counts — family businesses, part-time gigs, freelancing. Start each line with a doing-word: served, managed, organised, built."; }
+        <partial name="_RecruiterTip" model="recruiterTip" />
+    </aside>
+</div>
+
+@section Scripts {
+    <script src="~/js/builder.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var btn = document.getElementById("workIdeasBtn");
+            if (!btn) return;
+            var chips = document.getElementById("workIdeaChips");
+            var errBox = document.getElementById("workIdeasError");
+            var textarea = document.getElementById("workDescOriginal");
+
+            btn.addEventListener("click", async function () {
+                var role = document.getElementById("NewEntry_JobTitle");
+                var employer = document.getElementById("NewEntry_Employer");
+                var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                var originalLabel = btn.innerHTML;
+                errBox.style.display = "none";
+
+                btn.disabled = true;
+                btn.innerHTML = "<i class=\"ti ti-loader-2 spin\"></i> Thinking…";
+
+                try {
+                    var response = await fetch(window.location.pathname + "?handler=SuggestIdeas", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "RequestVerificationToken": tokenInput ? tokenInput.value : ""
+                        },
+                        body: JSON.stringify({
+                            roleTitle: role ? role.value : "",
+                            organisation: employer ? employer.value : ""
+                        })
+                    });
+                    var data = await response.json();
+                    if (!response.ok) throw new Error(data.error || "Something went wrong.");
+
+                    chips.innerHTML = "";
+                    data.ideas.forEach(function (idea) {
+                        var chip = document.createElement("button");
+                        chip.type = "button";
+                        chip.className = "suggest-chip suggest-chip-line";
+                        chip.textContent = idea;
+                        chip.addEventListener("click", function () {
+                            textarea.value = textarea.value.trim()
+                                ? textarea.value.trim() + " " + idea
+                                : idea;
+                            textarea.focus();
+                        });
+                        chips.appendChild(chip);
+                    });
+                    chips.style.display = "flex";
+                } catch (err) {
+                    errBox.textContent = err.message;
+                    errBox.style.display = "block";
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = originalLabel;
+                }
+            });
+        })();
+    </script>
+}
